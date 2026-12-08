@@ -1,15 +1,30 @@
 
-function setJarvisVisualState(state) {
-  if (!orbInstance) return;
-  switch (state) {
-    case 'IDLE':
-      orbInstance.setColor('#00ffff');
-      break;
-    case 'LISTENING':
-      orbInstance.setColor('#00ff00');
-      break;
-    case 'THINKING':
-      orbInstance.setColor('#ffa500');
-      break;
-  }
-}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JARVIS</title>
+  <script src="https://cdn.jsdelivr.net/npm/orbs@latest/dist/orbs.min.js"></script>
+</head>
+<body>
+  <!-- Your JARVIS UI elements go here -->
+
+  <script>
+    function setJarvisVisualState(state) {
+      if (typeof orbInstance === "undefined" || !orbInstance) return;
+      switch (state) {
+        case "IDLE":
+          orbInstance.setColor("#00ffff");
+          break;
+        case "LISTENING":
+          orbInstance.setColor("#00ff00");
+          break;
+        case "THINKING":
+          orbInstance.setColor("#ffa500");
+          break;
+      }
+    }
+  </script>
+</body>
+</html>
