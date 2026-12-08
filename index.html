@@ -1,6 +1,6 @@
 
     
-    <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#070503">
   <script src="https://cdn.jsdelivr.net/npm/orbs@latest/dist/orbs.min.js"></script>
   <style>
     :root {
@@ -25,7 +27,6 @@
       --crimson: #fb7185;
       --text-gold: #fff4d6;
       --text-dim: #b89968;
-      --hud-accent: #f59e0b;
     }
 
     * {
@@ -71,7 +72,6 @@
         inset 0 1px 0 rgba(255, 224, 150, 0.12);
     }
 
-    /* Header */
     header.gold-panel {
       padding: 14px 16px !important;
       display: flex !important;
@@ -122,7 +122,6 @@
       animation: goldPulse 1.8s infinite;
     }
 
-    /* Gold & Black Optical Core Stage */
     .core-stage.gold-panel {
       padding: 22px 16px 20px !important;
       display: flex !important;
@@ -140,7 +139,6 @@
       place-items: center;
     }
 
-    /* L-shaped framing brackets */
     .corner {
       position: absolute;
       width: 20px;
@@ -156,77 +154,47 @@
 
     .core {
       position: relative !important;
-      width: 176px !important;
-      height: 176px !important;
+      width: 196px !important;
+      height: 196px !important;
       display: grid !important;
       place-items: center !important;
     }
 
-    .ring {
-      position: absolute !important;
-      border-radius: 50% !important;
-      pointer-events: none;
+    .mobius-core {
+      width: 196px;
+      height: 196px;
+      display: block;
     }
 
-    .ring.r1 {
-      width: 100% !important;
-      height: 100% !important;
-      border: 2px solid transparent !important;
-      border-top-color: var(--gold-bright) !important;
-      border-right-color: var(--gold-main) !important;
-      border-bottom-color: rgba(234, 88, 12, 0.45) !important;
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.22);
-      animation: orbitCW 6.5s linear infinite;
+    .mobius-spinner {
+      transform-origin: 110px 110px;
+      animation: mobiusSpin 7s linear infinite;
     }
 
-    .ring.r1::after {
-      content: "";
-      position: absolute;
-      top: 10px;
-      right: 12px;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--gold-bright);
-      box-shadow: 0 0 10px var(--gold-bright);
+    .mobius-track {
+      transform-origin: 110px 110px;
+      animation: mobiusTrackSpin 18s linear infinite reverse;
     }
 
-    .ring.r2 {
-      width: 80% !important;
-      height: 80% !important;
-      border: 1.5px dashed rgba(255, 209, 102, 0.52) !important;
-      animation: orbitCCW 11s linear infinite;
+    .mobius-eq .bar {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mobiusEq 1.1s ease-in-out infinite;
     }
 
-    .center {
-      width: 52% !important;
-      height: 52% !important;
-      border-radius: 50% !important;
-      background: radial-gradient(circle at 35% 30%, rgba(255, 224, 130, 0.26), rgba(245, 158, 11, 0.14) 58%, rgba(12, 8, 3, 0.95) 100%) !important;
-      border: 2.5px solid var(--gold-main) !important;
-      box-shadow:
-        0 0 22px rgba(245, 158, 11, 0.35),
-        inset 0 0 16px rgba(255, 209, 102, 0.2) !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      gap: 3px !important;
-      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    .mobius-eq .b1 { animation-delay: 0s; }
+    .mobius-eq .b2 { animation-delay: 0.14s; }
+    .mobius-eq .b3 { animation-delay: 0.28s; }
+    .mobius-eq .b4 { animation-delay: 0.42s; }
+    .mobius-eq .b5 { animation-delay: 0.56s; }
+
+    .core.is-listening .mobius-spinner {
+      animation-duration: 3.2s;
     }
 
-    /* Soundwave / pulse equalizer bars inside the gold core */
-    .eq-bar {
-      width: 3px;
-      border-radius: 999px;
-      background: var(--gold-bright);
-      box-shadow: 0 0 8px var(--gold-main);
-      animation: eqBounce 1.15s ease-in-out infinite;
+    .core.is-thinking .mobius-spinner {
+      animation-duration: 2s;
     }
-    .eq-bar:nth-child(1) { height: 10px; animation-delay: 0.0s; }
-    .eq-bar:nth-child(2) { height: 18px; animation-delay: 0.15s; }
-    .eq-bar:nth-child(3) { height: 26px; animation-delay: 0.3s; }
-    .eq-bar:nth-child(4) { height: 16px; animation-delay: 0.45s; }
-    .eq-bar:nth-child(5) { height: 10px; animation-delay: 0.6s; }
 
     .state-block {
       display: flex;
@@ -246,7 +214,6 @@
       text-align: center !important;
     }
 
-    /* Gold segmented signal meter under state label */
     .signal-bars {
       display: flex;
       align-items: center;
@@ -285,7 +252,6 @@
       font-weight: 700;
     }
 
-    /* System Diagnostics */
     .status.gold-panel {
       padding: 14px 16px !important;
     }
@@ -333,7 +299,6 @@
       text-shadow: 0 0 10px rgba(52, 211, 153, 0.25);
     }
 
-    /* Chat Output */
     .chat.gold-panel {
       min-height: 170px !important;
       max-height: 320px !important;
@@ -364,7 +329,6 @@
       word-break: break-all;
     }
 
-    /* Command Input Area */
     .input-area.gold-panel {
       padding: 12px !important;
       display: flex !important;
@@ -450,15 +414,15 @@
       border-color: var(--crimson) !important;
     }
 
-    @keyframes orbitCW {
+    @keyframes mobiusSpin {
       to { transform: rotate(360deg); }
     }
 
-    @keyframes orbitCCW {
-      to { transform: rotate(-360deg); }
+    @keyframes mobiusTrackSpin {
+      to { transform: rotate(360deg); }
     }
 
-    @keyframes eqBounce {
+    @keyframes mobiusEq {
       0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
       50% { transform: scaleY(1.15); opacity: 1; }
     }
@@ -489,15 +453,83 @@
       <span class="corner br"></span>
 
       <div class="core">
-        <div class="ring r1"></div>
-        <div class="ring r2"></div>
-        <div class="center">
-          <span class="eq-bar"></span>
-          <span class="eq-bar"></span>
-          <span class="eq-bar"></span>
-          <span class="eq-bar"></span>
-          <span class="eq-bar"></span>
-        </div>
+        <svg class="mobius-core" viewBox="0 0 220 220" aria-label="JARVIS Twisted Gold Core">
+          <defs>
+            <linearGradient id="goldRibbonA" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff0b3" />
+              <stop offset="50%" stop-color="#ffd166" />
+              <stop offset="100%" stop-color="#d97706" />
+            </linearGradient>
+
+            <linearGradient id="goldRibbonB" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f59e0b" />
+              <stop offset="55%" stop-color="#b45309" />
+              <stop offset="100%" stop-color="#451a03" />
+            </linearGradient>
+
+            <filter id="goldBloom" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="4.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <circle
+            class="mobius-track"
+            cx="110"
+            cy="110"
+            r="96"
+            fill="none"
+            stroke="rgba(255, 209, 102, 0.32)"
+            stroke-width="1.4"
+            stroke-dasharray="5 7"
+          />
+
+          <g class="mobius-spinner" filter="url(#goldBloom)">
+            <path
+              d="M 110 26
+                 C 162 26, 196 64, 194 112
+                 C 192 156, 154 190, 106 192
+                 C 62 194, 28 158, 26 114
+                 C 24 74, 54 42, 92 31"
+              fill="none"
+              stroke="url(#goldRibbonB)"
+              stroke-width="20"
+              stroke-linecap="round"
+            />
+
+            <path
+              d="M 42 56
+                 C 68 24, 122 18, 160 46
+                 C 194 72, 202 122, 176 158
+                 C 150 192, 98 198, 62 172"
+              fill="none"
+              stroke="url(#goldRibbonA)"
+              stroke-width="16"
+              stroke-linecap="round"
+            />
+
+            <circle
+              cx="110"
+              cy="110"
+              r="54"
+              fill="rgba(10, 7, 3, 0.85)"
+              stroke="#ffd166"
+              stroke-width="2"
+              stroke-opacity="0.75"
+            />
+          </g>
+
+          <g class="mobius-eq" transform="translate(110, 110)">
+            <rect class="bar b1" x="-18" y="-7" width="4" height="14" rx="2" fill="#ffd166" />
+            <rect class="bar b2" x="-9" y="-13" width="4" height="26" rx="2" fill="#ffd166" />
+            <rect class="bar b3" x="-2" y="-18" width="4" height="36" rx="2" fill="#fff3c4" />
+            <rect class="bar b4" x="5" y="-12" width="4" height="24" rx="2" fill="#ffd166" />
+            <rect class="bar b5" x="14" y="-7" width="4" height="14" rx="2" fill="#ffd166" />
+          </g>
+        </svg>
       </div>
     </div>
 
@@ -542,35 +574,26 @@
   <script>
     function setJarvisVisualState(state) {
       const normalized = String(state || "IDLE").toUpperCase();
+      const coreEl = document.querySelector(".core");
+      const labelEl = document.getElementById("jarvis-state-text");
+      const modeEl = document.getElementById("jarvis-mode-chip");
+      const bars = document.querySelectorAll(".mobius-eq .bar");
+
       const states = {
-        IDLE: {
-          color: "#ffd166",
-          label: "SYSTEM READY",
-          glow: "0 0 22px rgba(245, 158, 11, 0.38)"
-        },
-        LISTENING: {
-          color: "#00ff88",
-          label: "LISTENING",
-          glow: "0 0 24px rgba(0, 255, 136, 0.45)"
-        },
-        THINKING: {
-          color: "#ff8c00",
-          label: "THINKING",
-          glow: "0 0 24px rgba(255, 140, 0, 0.45)"
-        }
+        IDLE: { color: "#ffd166", label: "SYSTEM READY", cls: "" },
+        LISTENING: { color: "#00ff88", label: "LISTENING", cls: "is-listening" },
+        THINKING: { color: "#ff8c00", label: "THINKING", cls: "is-thinking" }
       };
 
       const active = states[normalized] || states.IDLE;
-      const labelEl = document.getElementById("jarvis-state-text");
-      const modeEl = document.getElementById("jarvis-mode-chip");
-      const centerEl = document.querySelector(".core .center");
 
+      if (coreEl) {
+        coreEl.classList.remove("is-listening", "is-thinking");
+        if (active.cls) coreEl.classList.add(active.cls);
+      }
       if (labelEl) labelEl.textContent = active.label;
       if (modeEl) modeEl.textContent = normalized;
-      if (centerEl) {
-        centerEl.style.borderColor = active.color;
-        centerEl.style.boxShadow = `${active.glow}, inset 0 0 16px rgba(255, 209, 102, 0.22)`;
-      }
+      bars.forEach((b) => b.setAttribute("fill", active.color));
 
       if (typeof orbInstance !== "undefined" && orbInstance && typeof orbInstance.setColor === "function") {
         orbInstance.setColor(active.color);
