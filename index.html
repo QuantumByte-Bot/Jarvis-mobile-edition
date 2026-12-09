@@ -1,169 +1,307 @@
-<!doctype html>
-<html lang="en" data-theme="dark">
+ <!DOCTYPE html>
+<html lang="en">
 <head>
-  <link rel="manifest" href="./manifest.json">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0d12">
-  <meta name="description" content="J.A.R.V.I.S personal AI assistant">
-  <title>J.A.R.V.I.S — Personal AI</title>
-  
-  <!-- Existing CSS -->
-  <link rel="stylesheet" href="style.css?v=jarvis-stage-grid-scroll-v8-20260930-final">
-
-  <!-- 👇 ORBS LIBRARY ADDED HERE 👇 -->
-  <script src="https://cdn.jsdelivr.net/npm/orbs@latest/dist/orbs.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/orbs@latest/dist/orbs.css">
-  
-  <!-- 👇 INLINE STYLE FOR THE NEW ORB CONTAINER 👇 -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Neural Core</title>
   <style>
-    /* Container for the live Orb */
-    #jarvis-core-container {
-      width: 150px;       /* Size of the orb */
-      height: 150px;
-      margin: 0 auto 20px auto; /* Center it horizontally */
-      position: relative;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
-    
-    /* Ensure canvas inside looks good */
-    #jarvis-core-container canvas {
-      border-radius: 50%;
-      box-shadow: 0 0 30px rgba(0, 255, 255, 0.4); /* Cyan Glow */
-      filter: drop-shadow(0 0 10px rgba(0, 255, 255, 0.6));
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #05070a;
+      touch-action: none;
+    }
+    #scene {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    .top-pill {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 196, 87, 0.35);
+      background: rgba(12, 14, 18, 0.65);
+      backdrop-filter: blur(8px);
+      color: rgba(255, 224, 150, 0.9);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      pointer-events: none;
+      user-select: none;
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-      <div class="sidebar-top">
-        <a class="brand" href="./" aria-label="J.A.R.V.I.S home">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><path d="M18 7v22M7 18h22M10.2 10.2l15.6 15.6M25.8 10.2 10.2 25.8"/><circle cx="18" cy="18" r="4"/></svg>
-          </span>
-          <span class="brand-copy"><strong>J.A.R.V.I.S</strong><small>PERSONAL AI</small></span>
-        </a>
-        <button class="icon-button sidebar-collapse" id="sidebar-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        </button>
-      </div>
+  <div class="top-pill">CORE ONLINE</div>
+  <canvas id="scene"></canvas>
 
-      <button class="new-chat" id="new-chat" type="button">
-        <span class="new-chat-icon" aria-hidden="true">+</span><span>New chat</span>
-      </button>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
 
-      <div class="history-heading"><span>RECENT</span><span class="history-count" id="history-count"></span></div>
-      <div class="history-list" id="history-list" role="group" aria-label="Conversation history"></div>
-      <div class="sidebar-spacer"></div>
+  <script type="module">
+    import * as THREE from "three";
 
-      <div class="sidebar-footer">
-        <button class="sidebar-link" id="settings-open" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg>
-          <span>Settings</span>
-        </button>
-        <div class="profile-row"><span class="profile-avatar">V</span><span class="profile-name">Vamshi</span><span class="profile-label">PERSONAL</span></div>
-      </div>
-    </aside>
+    const canvas = document.getElementById("scene");
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance"
+    });
 
-    <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Close navigation" hidden></button>
+    const isMobile = window.innerWidth < 768;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
 
-    <main class="main-area">
-      <header class="topbar">
-        <button class="icon-button menu-button" id="menu-btn" type="button" aria-label="Open navigation" title="Open navigation">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        </button>
-        <div class="topbar-title"><span>J.A.R.V.I.S</span><span class="topbar-divider">/</span><span class="topbar-subtitle">Personal assistant</span></div>
-        <div class="topbar-actions">
-          <span class="ready-badge"><span class="ready-dot"></span> READY</span>
-          
-            <!-- 👇 NEW WAKE WORD BUTTON ADDED HERE 👇 -->
-          <button class="icon-button wake-button" id="wake-btn" type="button" aria-label="Toggle Wake Word" title="Listen for 'Hey Jarvis'">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-              <line x1="12" y1="19" x2="12" y2="22"/>
-            </svg>
-          </button>
-          
-          <!-- Status Text for Wake Mode (Optional but good for UX) -->
-          <span id="wake-status" style="font-size: 0.7rem; color: #888; margin-right: 5px;">WAKE: OFF</span>
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x05070a, 0.045);
 
-          <!-- Existing Clear Button -->
-          <button class="icon-button clear-button" id="clear-btn" type="button" aria-label="Clear current conversation" title="Clear current conversation">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 3v6m4-6v6"/></svg>
-          </button>
-        </div>
-      </header>
+    const camera = new THREE.PerspectiveCamera(
+      55,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.z = isMobile ? 9.5 : 7.5;
 
-      <section class="conversation-stage" id="conversation-stage" aria-label="Conversation" tabindex="0">
-        <div class="welcome" id="welcome">
-          
-          <!-- 👇 OLD STATIC HERO-ORB REPLACED BY LIVE CANVAS CONTAINER 👇 -->
-          <div id="jarvis-core-container" aria-hidden="true">
-             <!-- JavaScript will inject the <canvas> here automatically -->
-          </div>
-          
-          <div class="welcome-copy">
-            <p class="eyebrow"><span></span> YOUR PERSONAL AI</p>
-            <h1>How can I help today?</h1>
-            <p class="welcome-subtitle">A thoughtful assistant for ideas, answers and everyday tasks.</p>
-          </div>
-          <div class="prompt-grid" aria-label="Suggested prompts">
-            <button class="prompt-card" type="button" data-prompt="Jarvis, give me my morning briefing">
-              <span class="prompt-icon">✦</span><span><strong>Morning briefing</strong><small>Start your day informed</small></span><span class="prompt-arrow">↗</span>
-            </button>
-            <button class="prompt-card" type="button" data-prompt="What is the weather today?">
-              <span class="prompt-icon">◌</span><span><strong>Check the weather</strong><small>Get a local forecast</small></span><span class="prompt-arrow">↗</span>
-            </button>
-            <button class="prompt-card" type="button" data-prompt="What is the current Bitcoin price?">
-              <span class="prompt-icon">◇</span><span><strong>Market snapshot</strong><small>Check Bitcoin today</small></span><span class="prompt-arrow">↗</span>
-            </button>
-            <button class="prompt-card" type="button" data-prompt="Tell me a useful idea for today">
-              <span class="prompt-icon">⌁</span><span><strong>Explore an idea</strong><small>Think something through</small></span><span class="prompt-arrow">↗</span>
-            </button>
-          </div>
-        </div>
-        <div class="chat" id="chat" role="log" aria-label="Chat messages" aria-live="polite" aria-relevant="additions text" tabindex="0"></div>
-      </section>
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
 
-      <footer class="composer-dock">
-        <div class="thinking-status" id="thinking-status" aria-live="polite" hidden>
-          <span class="thinking-orb" aria-hidden="true"><i class="thinking-ring"></i><i class="thinking-core"></i></span>
-          <span id="thinking-label">J.A.R.V.I.S is thinking</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        </div>
-        <div class="composer-shell">
-          <button class="composer-tool" id="cam-btn" type="button" aria-label="Analyze image" title="Attach an image">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.4-2h7.2l1.4 2h3v10H4z"/><circle cx="12" cy="13.5" r="3.2"/></svg>
-          </button>
-          <textarea id="msg" rows="1" placeholder="Message J.A.R.V.I.S..." aria-label="Message J.A.R.V.I.S"></textarea>
-          <input id="img-input" type="file" accept="image/*" hidden>
-          <div class="composer-actions">
-            <button class="composer-tool voice-button" id="mic-btn" type="button" aria-label="Activate voice input" title="Voice input">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg>
-            </button>
-            <button class="send-button" id="send" type="button" aria-label="Send message" title="Send message">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
-            </button>
-          </div>
-        </div>
-        <p class="composer-note">ENTER TO SEND <span>·</span> SHIFT + ENTER FOR A NEW LINE <span class="note-separator">·</span> J.A.R.V.I.S can make mistakes</p>
-      </footer>
-    </main>
+    // 1. Glowing central energy core
+    const coreGeo = new THREE.SphereGeometry(0.55, 32, 32);
+    const coreMat = new THREE.MeshBasicMaterial({ color: 0xfff3d1 });
+    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+    rootGroup.add(coreMesh);
 
-    <div class="settings-scrim" id="settings-scrim" hidden></div>
-    <aside class="settings-panel" id="settings-panel" aria-labelledby="settings-title" aria-modal="true" role="dialog" hidden>
-      <div class="settings-header"><div><p class="eyebrow">PREFERENCES</p><h2 id="settings-title">Settings</h2></div><button class="icon-button" id="settings-close" type="button" aria-label="Close settings">×</button></div>
-      <div class="settings-group"><label for="theme-select">Appearance</label><p>Set the tone of your workspace.</p><select id="theme-select"><option value="dark">Midnight · dark</option><option value="light">Silver · light</option></select></div>
-      <div class="settings-group"><strong>Conversation history</strong><p>Your conversations are saved in this browser profile.</p></div>
-      <div class="settings-bottom"><button class="danger-button" id="clear-memory-setting" type="button">Clear current conversation</button><p>J.A.R.V.I.S · Personal AI</p></div>
-    </aside>
-  </div>
+    function createGlowTexture() {
+      const size = 256;
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+      const grad = ctx.createRadialGradient(
+        size / 2, size / 2, 4,
+        size / 2, size / 2, size / 2
+      );
+      grad.addColorStop(0.0, "rgba(255, 248, 220, 1)");
+      grad.addColorStop(0.2, "rgba(255, 195, 90, 0.85)");
+      grad.addColorStop(0.5, "rgba(255, 120, 50, 0.25)");
+      grad.addColorStop(1.0, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(c);
+    }
 
-  <script src="script.js?v=gemini38-wake-loop-20261007-r5"></script>
+    const glowSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createGlowTexture(),
+        color: 0xffd27d,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    glowSprite.scale.set(4.5, 4.5, 1);
+    rootGroup.add(glowSprite);
+
+    // 2. 3D node cloud + connected filaments
+    const nodeCount = isMobile ? 160 : 260;
+    const positions = new Float32Array(nodeCount * 3);
+    const colors = new Float32Array(nodeCount * 3);
+
+    const palette = [
+      new THREE.Color(0xffb74d), // warm gold
+      new THREE.Color(0x4dd0e1), // cyan filament
+      new THREE.Color(0xff7043), // amber coral
+      new THREE.Color(0x81c784)  // soft mint accent
+    ];
+
+    const nodes = [];
+    for (let i = 0; i < nodeCount; i++) {
+      // Distribute in a layered 3D shell/cloud around the center
+      const u = Math.random();
+      const v = Math.random();
+      const theta = u * 2.0 * Math.PI;
+      const phi = Math.acos(2.0 * v - 1.0);
+      const radius = 1.4 + Math.pow(Math.random(), 0.75) * 4.2;
+
+      const x = radius * Math.sin(phi) * Math.cos(theta);
+      const y = radius * Math.sin(phi) * Math.sin(theta) * 0.85;
+      const z = radius * Math.cos(phi);
+
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
+
+      const col = palette[i % palette.length];
+      colors[i * 3] = col.r;
+      colors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = col.b;
+
+      nodes.push({
+        basePos: new THREE.Vector3(x, y, z),
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.6 + Math.random() * 0.9
+      });
+    }
+
+    const pointsGeo = new THREE.BufferGeometry();
+    pointsGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    pointsGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+    const pointsMat = new THREE.PointsMaterial({
+      size: isMobile ? 0.11 : 0.09,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const pointsMesh = new THREE.Points(pointsGeo, pointsMat);
+    rootGroup.add(pointsMesh);
+
+    // Connect nearby nodes with thin lines
+    const maxDist = 1.65;
+    const linePairs = [];
+    for (let i = 0; i < nodeCount; i++) {
+      for (let j = i + 1; j < nodeCount; j++) {
+        const dx = positions[i * 3] - positions[j * 3];
+        const dy = positions[i * 3 + 1] - positions[j * 3 + 1];
+        const dz = positions[i * 3 + 2] - positions[j * 3 + 2];
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dist < maxDist) {
+          linePairs.push(i, j);
+        }
+      }
+    }
+
+    const linePositions = new Float32Array(linePairs.length * 3);
+    const lineColors = new Float32Array(linePairs.length * 3);
+    const linesGeo = new THREE.BufferGeometry();
+    linesGeo.setAttribute("position", new THREE.BufferAttribute(linePositions, 3));
+    linesGeo.setAttribute("color", new THREE.BufferAttribute(lineColors, 3));
+
+    const linesMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.24,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const linesMesh = new THREE.LineSegments(linesGeo, linesMat);
+    rootGroup.add(linesMesh);
+
+    // Touch / pointer orbit interaction
+    let isDragging = false;
+    let prevX = 0;
+    let prevY = 0;
+    let targetRotX = 0.2;
+    let targetRotY = 0;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      targetRotY += dx * 0.006;
+      targetRotX += dy * 0.006;
+      targetRotX = Math.max(-1.2, Math.min(1.2, targetRotX));
+    });
+
+    window.addEventListener("pointerup", () => {
+      isDragging = false;
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Gentle breathing pulse on the central core
+      const pulse = 1 + Math.sin(t * 2.2) * 0.12;
+      coreMesh.scale.setScalar(pulse);
+      glowSprite.scale.set(4.5 * pulse, 4.5 * pulse, 1);
+
+      // Subtle organic motion on nodes
+      const posAttr = pointsGeo.attributes.position;
+      for (let i = 0; i < nodeCount; i++) {
+        const n = nodes[i];
+        const offset = Math.sin(t * n.speed + n.phase) * 0.14;
+        posAttr.array[i * 3] = n.basePos.x + offset;
+        posAttr.array[i * 3 + 1] = n.basePos.y + Math.cos(t * n.speed + n.phase) * 0.14;
+        posAttr.array[i * 3 + 2] = n.basePos.z - offset * 0.7;
+      }
+      posAttr.needsUpdate = true;
+
+      // Update connecting filaments
+      const lPos = linesGeo.attributes.position;
+      const lCol = linesGeo.attributes.color;
+      for (let k = 0; k < linePairs.length; k += 2) {
+        const a = linePairs[k];
+        const b = linePairs[k + 1];
+
+        lPos.array[k * 3] = posAttr.array[a * 3];
+        lPos.array[k * 3 + 1] = posAttr.array[a * 3 + 1];
+        lPos.array[k * 3 + 2] = posAttr.array[a * 3 + 2];
+
+        lPos.array[(k + 1) * 3] = posAttr.array[b * 3];
+        lPos.array[(k + 1) * 3 + 1] = posAttr.array[b * 3 + 1];
+        lPos.array[(k + 1) * 3 + 2] = posAttr.array[b * 3 + 2];
+
+        lCol.array[k * 3] = colors[a * 3];
+        lCol.array[k * 3 + 1] = colors[a * 3 + 1];
+        lCol.array[k * 3 + 2] = colors[a * 3 + 2];
+
+        lCol.array[(k + 1) * 3] = colors[b * 3];
+        lCol.array[(k + 1) * 3 + 1] = colors[b * 3 + 1];
+        lCol.array[(k + 1) * 3 + 2] = colors[b * 3 + 2];
+      }
+      lPos.needsUpdate = true;
+      lCol.needsUpdate = true;
+
+      // Auto-rotation + drag rotation
+      if (!isDragging) {
+        targetRotY += 0.0025;
+      }
+      rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.08;
+      rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.08;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
 </body>
 </html>
