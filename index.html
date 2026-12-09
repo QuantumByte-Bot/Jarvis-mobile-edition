@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+      <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -14,7 +14,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #05070a;
+      background: radial-gradient(circle at center, #0c1018 0%, #030407 100%);
       touch-action: none;
     }
     #scene {
@@ -22,33 +22,52 @@
       width: 100vw;
       height: 100vh;
     }
-    .top-pill {
+    .mode-bar {
       position: fixed;
-      top: max(18px, env(safe-area-inset-top));
+      bottom: max(22px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      padding: 6px 16px;
+      display: flex;
+      gap: 8px;
+      padding: 6px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 196, 87, 0.35);
-      background: rgba(12, 14, 18, 0.65);
-      backdrop-filter: blur(8px);
-      color: rgba(255, 224, 150, 0.9);
+      border: 1px solid rgba(255, 200, 95, 0.25);
+      background: rgba(10, 13, 18, 0.65);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 224, 165, 0.65);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11px;
-      letter-spacing: 0.16em;
-      pointer-events: none;
-      user-select: none;
+      letter-spacing: 0.14em;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .mode-btn.active {
+      background: rgba(255, 195, 75, 0.22);
+      color: #ffe39f;
+      box-shadow: 0 0 12px rgba(255, 185, 60, 0.35);
     }
   </style>
 </head>
 <body>
-  <div class="top-pill">CORE ONLINE</div>
   <canvas id="scene"></canvas>
+
+  <div class="mode-bar">
+    <button class="mode-btn active" data-mode="0">IDLE</button>
+    <button class="mode-btn" data-mode="1">PULSE</button>
+    <button class="mode-btn" data-mode="2">SURGE</button>
+  </div>
 
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+        "three": "https://unpkg.com/three@0.187.0/build/three.module.js"
       }
     }
   </script>
@@ -67,154 +86,280 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.25;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x05070a, 0.045);
+    scene.fog = new THREE.FogExp2(0x04060a, 0.036);
 
     const camera = new THREE.PerspectiveCamera(
-      55,
+      52,
       window.innerWidth / window.innerHeight,
       0.1,
-      100
+      120
     );
-    camera.position.z = isMobile ? 9.5 : 7.5;
+    let targetZoom = isMobile ? 10.5 : 8.2;
+    camera.position.z = targetZoom;
 
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
-    // 1. Glowing central energy core
-    const coreGeo = new THREE.SphereGeometry(0.55, 32, 32);
-    const coreMat = new THREE.MeshBasicMaterial({ color: 0xfff3d1 });
-    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-    rootGroup.add(coreMesh);
+    // 1. Multi-layered Central Core (Inner Sun + Plasma Shell + Volumetric Glow)
+    const coreGroup = new THREE.Group();
+    rootGroup.add(coreGroup);
 
-    function createGlowTexture() {
+    const innerCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.45, 4),
+      new THREE.MeshBasicMaterial({ color: 0xfff8e1 })
+    );
+    coreGroup.add(innerCore);
+
+    const wireCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.72, 2),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb74d,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.38,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    coreGroup.add(wireCore);
+
+    function createRadialGlow(stops) {
       const size = 256;
       const c = document.createElement("canvas");
       c.width = size;
       c.height = size;
       const ctx = c.getContext("2d");
-      const grad = ctx.createRadialGradient(
-        size / 2, size / 2, 4,
-        size / 2, size / 2, size / 2
-      );
-      grad.addColorStop(0.0, "rgba(255, 248, 220, 1)");
-      grad.addColorStop(0.2, "rgba(255, 195, 90, 0.85)");
-      grad.addColorStop(0.5, "rgba(255, 120, 50, 0.25)");
-      grad.addColorStop(1.0, "rgba(0, 0, 0, 0)");
+      const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+      stops.forEach(([offset, color]) => grad.addColorStop(offset, color));
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
       return new THREE.CanvasTexture(c);
     }
 
-    const glowSprite = new THREE.Sprite(
+    const coreGlow = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: createGlowTexture(),
-        color: 0xffd27d,
+        map: createRadialGlow([
+          [0.0, "rgba(255, 252, 235, 1.0)"],
+          [0.18, "rgba(255, 200, 95, 0.9)"],
+          [0.45, "rgba(255, 115, 45, 0.32)"],
+          [0.75, "rgba(80, 190, 255, 0.08)"],
+          [1.0, "rgba(0, 0, 0, 0)"]
+        ]),
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
-    glowSprite.scale.set(4.5, 4.5, 1);
-    rootGroup.add(glowSprite);
+    coreGlow.scale.set(5.4, 5.4, 1);
+    coreGroup.add(coreGlow);
 
-    // 2. 3D node cloud + connected filaments
-    const nodeCount = isMobile ? 160 : 260;
-    const positions = new Float32Array(nodeCount * 3);
-    const colors = new Float32Array(nodeCount * 3);
+    // 2. Gyroscopic Energy Rings
+    const ringConfigs = [
+      { radius: 1.55, tube: 0.012, color: 0xffca63, tiltX: 1.1, tiltY: 0.3, speed: 0.45 },
+      { radius: 2.15, tube: 0.01, color: 0x4dd0e1, tiltX: -0.7, tiltY: 0.8, speed: -0.35 },
+      { radius: 2.85, tube: 0.008, color: 0xff8a65, tiltX: 0.4, tiltY: -1.1, speed: 0.25 }
+    ];
+
+    const gyroRings = ringConfigs.map((cfg) => {
+      const mesh = new THREE.Mesh(
+        new THREE.TorusGeometry(cfg.radius, cfg.tube, 12, 120),
+        new THREE.MeshBasicMaterial({
+          color: cfg.color,
+          transparent: true,
+          opacity: 0.45,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      mesh.rotation.set(cfg.tiltX, cfg.tiltY, 0);
+      rootGroup.add(mesh);
+      return { mesh, speed: cfg.speed };
+    });
+
+    // 3. 3D Layered Neural Node Cloud
+    const nodeCount = isMobile ? 210 : 340;
+    const nodePositions = new Float32Array(nodeCount * 3);
+    const nodeColors = new Float32Array(nodeCount * 3);
 
     const palette = [
-      new THREE.Color(0xffb74d), // warm gold
-      new THREE.Color(0x4dd0e1), // cyan filament
-      new THREE.Color(0xff7043), // amber coral
-      new THREE.Color(0x81c784)  // soft mint accent
+      new THREE.Color(0xffca63), // gold
+      new THREE.Color(0x4dd0e1), // cyan
+      new THREE.Color(0xff7043), // coral-orange
+      new THREE.Color(0x69f0ae)  // emerald-mint
     ];
 
     const nodes = [];
     for (let i = 0; i < nodeCount; i++) {
-      // Distribute in a layered 3D shell/cloud around the center
       const u = Math.random();
       const v = Math.random();
       const theta = u * 2.0 * Math.PI;
       const phi = Math.acos(2.0 * v - 1.0);
-      const radius = 1.4 + Math.pow(Math.random(), 0.75) * 4.2;
+      // Two concentric shells (inner dense core + outer web)
+      const isInner = i < nodeCount * 0.45;
+      const radius = isInner
+        ? 1.25 + Math.random() * 1.65
+        : 2.8 + Math.pow(Math.random(), 0.8) * 2.7;
 
       const x = radius * Math.sin(phi) * Math.cos(theta);
-      const y = radius * Math.sin(phi) * Math.sin(theta) * 0.85;
+      const y = radius * Math.sin(phi) * Math.sin(theta) * 0.88;
       const z = radius * Math.cos(phi);
 
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = z;
+      nodePositions[i * 3] = x;
+      nodePositions[i * 3 + 1] = y;
+      nodePositions[i * 3 + 2] = z;
 
       const col = palette[i % palette.length];
-      colors[i * 3] = col.r;
-      colors[i * 3 + 1] = col.g;
-      colors[i * 3 + 2] = col.b;
+      nodeColors[i * 3] = col.r;
+      nodeColors[i * 3 + 1] = col.g;
+      nodeColors[i * 3 + 2] = col.b;
 
       nodes.push({
-        basePos: new THREE.Vector3(x, y, z),
+        base: new THREE.Vector3(x, y, z),
         phase: Math.random() * Math.PI * 2,
-        speed: 0.6 + Math.random() * 0.9
+        freq: 0.5 + Math.random() * 0.9,
+        amp: isInner ? 0.1 : 0.18
       });
     }
 
-    const pointsGeo = new THREE.BufferGeometry();
-    pointsGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    pointsGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const nodeGeo = new THREE.BufferGeometry();
+    nodeGeo.setAttribute("position", new THREE.BufferAttribute(nodePositions, 3));
+    nodeGeo.setAttribute("color", new THREE.BufferAttribute(nodeColors, 3));
 
-    const pointsMat = new THREE.PointsMaterial({
-      size: isMobile ? 0.11 : 0.09,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
+    const nodeSprite = createRadialGlow([
+      [0.0, "rgba(255,255,255,1)"],
+      [0.45, "rgba(255,255,255,0.6)"],
+      [1.0, "rgba(255,255,255,0)"]
+    ]);
 
-    const pointsMesh = new THREE.Points(pointsGeo, pointsMat);
-    rootGroup.add(pointsMesh);
+    const nodePoints = new THREE.Points(
+      nodeGeo,
+      new THREE.PointsMaterial({
+        size: isMobile ? 0.2 : 0.16,
+        map: nodeSprite,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    rootGroup.add(nodePoints);
 
-    // Connect nearby nodes with thin lines
-    const maxDist = 1.65;
-    const linePairs = [];
+    // 4. Connected Neural Filaments
+    const maxLinkDist = 1.65;
+    const links = [];
     for (let i = 0; i < nodeCount; i++) {
+      let connections = 0;
       for (let j = i + 1; j < nodeCount; j++) {
-        const dx = positions[i * 3] - positions[j * 3];
-        const dy = positions[i * 3 + 1] - positions[j * 3 + 1];
-        const dz = positions[i * 3 + 2] - positions[j * 3 + 2];
+        if (connections >= 5) break;
+        const dx = nodePositions[i * 3] - nodePositions[j * 3];
+        const dy = nodePositions[i * 3 + 1] - nodePositions[j * 3 + 1];
+        const dz = nodePositions[i * 3 + 2] - nodePositions[j * 3 + 2];
         const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (dist < maxDist) {
-          linePairs.push(i, j);
+        if (dist < maxLinkDist) {
+          links.push([i, j]);
+          connections++;
         }
       }
     }
 
-    const linePositions = new Float32Array(linePairs.length * 3);
-    const lineColors = new Float32Array(linePairs.length * 3);
-    const linesGeo = new THREE.BufferGeometry();
-    linesGeo.setAttribute("position", new THREE.BufferAttribute(linePositions, 3));
-    linesGeo.setAttribute("color", new THREE.BufferAttribute(lineColors, 3));
+    const linePos = new Float32Array(links.length * 6);
+    const lineCol = new Float32Array(links.length * 6);
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3));
+    lineGeo.setAttribute("color", new THREE.BufferAttribute(lineCol, 3));
 
-    const linesMat = new THREE.LineBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.24,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
+    const lineMesh = new THREE.LineSegments(
+      lineGeo,
+      new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.26,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    rootGroup.add(lineMesh);
+
+    // 5. Traveling Data Pulses along the Neural Links
+    const pulseCount = Math.min(isMobile ? 55 : 95, links.length);
+    const pulsePos = new Float32Array(pulseCount * 3);
+    const pulseCol = new Float32Array(pulseCount * 3);
+    const pulses = [];
+
+    for (let i = 0; i < pulseCount; i++) {
+      const linkIdx = Math.floor((i / pulseCount) * links.length);
+      pulses.push({
+        linkIdx,
+        progress: Math.random(),
+        speed: 0.35 + Math.random() * 0.65
+      });
+    }
+
+    const pulseGeo = new THREE.BufferGeometry();
+    pulseGeo.setAttribute("position", new THREE.BufferAttribute(pulsePos, 3));
+    pulseGeo.setAttribute("color", new THREE.BufferAttribute(pulseCol, 3));
+
+    const pulsePoints = new THREE.Points(
+      pulseGeo,
+      new THREE.PointsMaterial({
+        size: isMobile ? 0.24 : 0.2,
+        map: nodeSprite,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    rootGroup.add(pulsePoints);
+
+    // 6. Ambient Deep-Space Star Dust
+    const starCount = 260;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 34;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 34;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 34;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    scene.add(
+      new THREE.Points(
+        starGeo,
+        new THREE.PointsMaterial({
+          size: 0.06,
+          color: 0x90a4ae,
+          transparent: true,
+          opacity: 0.45
+        })
+      )
+    );
+
+    // 7. Energy Mode Controls (IDLE / PULSE / SURGE)
+    let activeMode = 0;
+    const modePresets = [
+      { speedMult: 1.0, coreScale: 1.0, lineOpacity: 0.25, rotSpeed: 0.0022 },
+      { speedMult: 1.85, coreScale: 1.18, lineOpacity: 0.36, rotSpeed: 0.0045 },
+      { speedMult: 3.1, coreScale: 1.38, lineOpacity: 0.5, rotSpeed: 0.0085 }
+    ];
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMode = Number(btn.dataset.mode);
+      });
     });
 
-    const linesMesh = new THREE.LineSegments(linesGeo, linesMat);
-    rootGroup.add(linesMesh);
-
-    // Touch / pointer orbit interaction
+    // 8. Touch Drag Rotation + Pinch Zoom
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
-    let targetRotX = 0.2;
+    let targetRotX = 0.22;
     let targetRotY = 0;
+    let initialPinchDist = 0;
 
     canvas.addEventListener("pointerdown", (e) => {
       isDragging = true;
@@ -228,14 +373,37 @@
       const dy = e.clientY - prevY;
       prevX = e.clientX;
       prevY = e.clientY;
-      targetRotY += dx * 0.006;
-      targetRotX += dy * 0.006;
-      targetRotX = Math.max(-1.2, Math.min(1.2, targetRotX));
+      targetRotY += dx * 0.0065;
+      targetRotX = Math.max(-1.3, Math.min(1.3, targetRotX + dy * 0.0065));
     });
 
     window.addEventListener("pointerup", () => {
       isDragging = false;
     });
+
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        initialPinchDist = Math.hypot(dx, dy);
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && initialPinchDist > 0) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        const delta = (initialPinchDist - dist) * 0.025;
+        targetZoom = Math.max(4.5, Math.min(16, targetZoom + delta));
+        initialPinchDist = dist;
+      }
+    }, { passive: true });
+
+    window.addEventListener("wheel", (e) => {
+      targetZoom = Math.max(4.5, Math.min(16, targetZoom + e.deltaY * 0.005));
+    }, { passive: true });
 
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -243,65 +411,104 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    const clock = new THREE.Clock();
+    // 9. Animation Loop
+    const timer = new THREE.Timer();
 
-    function animate() {
+    function animate(timestamp) {
       requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.05);
+      const elapsed = timer.getElapsed();
+      const preset = modePresets[activeMode];
 
-      // Gentle breathing pulse on the central core
-      const pulse = 1 + Math.sin(t * 2.2) * 0.12;
-      coreMesh.scale.setScalar(pulse);
-      glowSprite.scale.set(4.5 * pulse, 4.5 * pulse, 1);
+      // Core breathing & wireframe counter-rotation
+      const beat = preset.coreScale + Math.sin(elapsed * 2.6 * preset.speedMult) * 0.12;
+      innerCore.scale.setScalar(beat);
+      wireCore.scale.setScalar(beat * 1.15);
+      wireCore.rotation.y += dt * 0.45 * preset.speedMult;
+      wireCore.rotation.x -= dt * 0.28 * preset.speedMult;
+      coreGlow.scale.set(5.4 * beat, 5.4 * beat, 1);
 
-      // Subtle organic motion on nodes
-      const posAttr = pointsGeo.attributes.position;
+      // Gyroscopic rings
+      gyroRings.forEach((r) => {
+        r.mesh.rotation.z += dt * r.speed * preset.speedMult;
+        r.mesh.rotation.x += dt * r.speed * 0.35 * preset.speedMult;
+      });
+
+      // Node organic drift
+      const pArr = nodeGeo.attributes.position.array;
       for (let i = 0; i < nodeCount; i++) {
         const n = nodes[i];
-        const offset = Math.sin(t * n.speed + n.phase) * 0.14;
-        posAttr.array[i * 3] = n.basePos.x + offset;
-        posAttr.array[i * 3 + 1] = n.basePos.y + Math.cos(t * n.speed + n.phase) * 0.14;
-        posAttr.array[i * 3 + 2] = n.basePos.z - offset * 0.7;
+        const s = elapsed * n.freq * (0.7 + preset.speedMult * 0.3) + n.phase;
+        pArr[i * 3] = n.base.x + Math.sin(s) * n.amp;
+        pArr[i * 3 + 1] = n.base.y + Math.cos(s * 0.9) * n.amp;
+        pArr[i * 3 + 2] = n.base.z + Math.sin(s * 1.1) * n.amp;
       }
-      posAttr.needsUpdate = true;
+      nodeGeo.attributes.position.needsUpdate = true;
 
-      // Update connecting filaments
-      const lPos = linesGeo.attributes.position;
-      const lCol = linesGeo.attributes.color;
-      for (let k = 0; k < linePairs.length; k += 2) {
-        const a = linePairs[k];
-        const b = linePairs[k + 1];
+      // Update filament lines
+      lineMesh.material.opacity += (preset.lineOpacity - lineMesh.material.opacity) * 0.08;
+      const lArr = lineGeo.attributes.position.array;
+      const lCol = lineGeo.attributes.color.array;
+      for (let k = 0; k < links.length; k++) {
+        const [a, b] = links[k];
+        const idx = k * 6;
+        lArr[idx] = pArr[a * 3];
+        lArr[idx + 1] = pArr[a * 3 + 1];
+        lArr[idx + 2] = pArr[a * 3 + 2];
 
-        lPos.array[k * 3] = posAttr.array[a * 3];
-        lPos.array[k * 3 + 1] = posAttr.array[a * 3 + 1];
-        lPos.array[k * 3 + 2] = posAttr.array[a * 3 + 2];
+        lArr[idx + 3] = pArr[b * 3];
+        lArr[idx + 4] = pArr[b * 3 + 1];
+        lArr[idx + 5] = pArr[b * 3 + 2];
 
-        lPos.array[(k + 1) * 3] = posAttr.array[b * 3];
-        lPos.array[(k + 1) * 3 + 1] = posAttr.array[b * 3 + 1];
-        lPos.array[(k + 1) * 3 + 2] = posAttr.array[b * 3 + 2];
+        lCol[idx] = nodeColors[a * 3];
+        lCol[idx + 1] = nodeColors[a * 3 + 1];
+        lCol[idx + 2] = nodeColors[a * 3 + 2];
 
-        lCol.array[k * 3] = colors[a * 3];
-        lCol.array[k * 3 + 1] = colors[a * 3 + 1];
-        lCol.array[k * 3 + 2] = colors[a * 3 + 2];
-
-        lCol.array[(k + 1) * 3] = colors[b * 3];
-        lCol.array[(k + 1) * 3 + 1] = colors[b * 3 + 1];
-        lCol.array[(k + 1) * 3 + 2] = colors[b * 3 + 2];
+        lCol[idx + 3] = nodeColors[b * 3];
+        lCol[idx + 4] = nodeColors[b * 3 + 1];
+        lCol[idx + 5] = nodeColors[b * 3 + 2];
       }
-      lPos.needsUpdate = true;
-      lCol.needsUpdate = true;
+      lineGeo.attributes.position.needsUpdate = true;
+      lineGeo.attributes.color.needsUpdate = true;
 
-      // Auto-rotation + drag rotation
+      // Update traveling energy pulses along filaments
+      const puPos = pulseGeo.attributes.position.array;
+      const puCol = pulseGeo.attributes.color.array;
+      for (let i = 0; i < pulseCount; i++) {
+        const p = pulses[i];
+        p.progress += dt * p.speed * preset.speedMult;
+        if (p.progress >= 1) {
+          p.progress = 0;
+          p.linkIdx = Math.floor(Math.random() * links.length);
+        }
+        const [a, b] = links[p.linkIdx];
+        const t = p.progress;
+        puPos[i * 3] = pArr[a * 3] + (pArr[b * 3] - pArr[a * 3]) * t;
+        puPos[i * 3 + 1] = pArr[a * 3 + 1] + (pArr[b * 3 + 1] - pArr[a * 3 + 1]) * t;
+        puPos[i * 3 + 2] = pArr[a * 3 + 2] + (pArr[b * 3 + 2] - pArr[a * 3 + 2]) * t;
+
+        puCol[i * 3] = 1.0;
+        puCol[i * 3 + 1] = 0.92;
+        puCol[i * 3 + 2] = 0.72;
+      }
+      pulseGeo.attributes.position.needsUpdate = true;
+      pulseGeo.attributes.color.needsUpdate = true;
+
+      // Smooth rotation & zoom
       if (!isDragging) {
-        targetRotY += 0.0025;
+        targetRotY += preset.rotSpeed;
       }
       rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.08;
       rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.08;
+      camera.position.z += (targetZoom - camera.position.z) * 0.1;
 
       renderer.render(scene, camera);
     }
 
-    animate();
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
+
+       
