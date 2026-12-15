@@ -1,138 +1,170 @@
-<!doctype html>
+ <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#020306">
-<title>Neon Particle Flow</title>
+<meta name="theme-color" content="#020407">
+<title>Living Particle Forms</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020306;touch-action:none}
-canvas{display:block;width:100vw;height:100dvh}
-#hint{position:fixed;bottom:22px;left:0;right:0;text-align:center;
-font:10px system-ui,sans-serif;letter-spacing:2px;color:#8da99b88;
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020407;touch-action:none}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+#label{position:fixed;left:0;right:0;bottom:22px;text-align:center;
+color:rgba(169,210,180,.48);font:10px system-ui,sans-serif;letter-spacing:2.2px;
 pointer-events:none;transition:opacity 1s}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas><div id="hint">TAP TO CHANGE FORMATION · DRAG TO DISTURB</div>
+<canvas id="scene"></canvas>
+<div id="label">DRAG TO MORPH · PINCH TO SCATTER · TAP TO CHANGE FORM</div>
 <script>
 (() => {
-'use strict';
-const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
-let W,H,D,cx,cy,scale,particles=[],mode=0,frame=0,lastTap=0;
-const TAU=Math.PI*2,N=2600;
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+const TAU=Math.PI*2,COUNT=3400;
+let W,H,D,cx,cy,S,particles=[],tick=0,form=0,dragStart=null;
+const names=['WAVE','RING','FLOWER','INFINITY','VORTEX'];
+const pointers=new Map();
+let pinch={distance:0,amount:0,cx:0,cy:0};
 const rand=(a,b)=>a+Math.random()*(b-a);
-const pointer={x:-1000,y:-1000,down:false,active:false,px:0,py:0};
-const modes=['FLOW','ORBIT','SPHERE','LIGHT RAIN','SPIRAL'];
-
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function resize(){
- D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;S=Math.min(W,H);
+ cx=W/2;cy=H*.47;
  canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);
- ctx.setTransform(D,0,0,D,0,0);cx=W/2;cy=H*.48;scale=Math.min(W,H);
- particles=Array.from({length:N},(_,i)=>({
-   seed:Math.random()*TAU, u:i/N, x:rand(0,W),y:rand(0,H),
-   vx:0,vy:0, size:rand(.55,1.45), phase:rand(0,TAU),
-   hue:Math.random(), length:rand(3,13), speed:rand(.5,1.5)
- }));
+ ctx.setTransform(D,0,0,D,0,0);
+ particles=Array.from({length:COUNT},(_,i)=>{
+   const u=i/COUNT,seed=rand(0,TAU),a=u*TAU;
+   const r=Math.sqrt(u)*S*.29;
+   return {u,seed,x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,
+     vx:0,vy:0,size:rand(.45,1.05),gold:Math.random()>.84,
+     phase:rand(0,TAU),jitter:rand(.4,1.4)};
+ });
 }
-function target(p,i,t){
- const a=p.u*TAU*12+p.seed*.12;
- const r=scale*.235;
+function target(p){
+ const u=p.u,t=tick*.006,base=S*.265;
  let x=cx,y=cy;
- if(mode===0){ // broad flowing horizontal stream
-   const span=W*.92;
-   x=cx+(p.u-.5)*span;
-   y=cy+Math.sin(p.u*TAU*3+t*.018+p.seed)*scale*.105+
-      Math.sin(p.u*TAU*8-t*.012)*scale*.025;
-   y+=(p.hue-.5)*scale*.11;
- }else if(mode===1){ // radial flower / orbit
-   const ang=p.u*TAU*7+t*.004;
-   const petal=.62+.38*Math.cos(p.u*TAU*14+t*.008);
-   const rr=r*(.38+.62*petal)+Math.sin(t*.018+p.seed)*7;
-   x=cx+Math.cos(ang)*rr;
-   y=cy+Math.sin(ang)*rr*.78;
- }else if(mode===2){ // glowing spherical shell
-   const ang=p.u*TAU*19+t*.003;
-   const rr=r*(.88+.09*Math.sin(p.u*TAU*31+t*.01));
-   x=cx+Math.cos(ang)*rr;
-   y=cy+Math.sin(ang)*rr;
- }else if(mode===3){ // vertical light rain
-   x=(p.u*W+Math.sin(t*.009+p.seed)*scale*.045)%W;
-   y=((p.seed*100+t*p.speed*2.3)%(H+100))-50;
-   x+=Math.sin(y*.018+t*.012)*scale*.025;
- }else{ // compact twisting spiral ball
-   const ang=p.u*TAU*23+t*.008;
-   const rr=r*(.18+.78*p.u)+Math.sin(ang*2+t*.01)*scale*.012;
-   x=cx+Math.cos(ang)*rr;
-   y=cy+Math.sin(ang)*rr*.78;
+ if(form===0){ // layered silky wave ribbons
+   x=cx+(u-.5)*W*.88;
+   const lane=(Math.floor(u*9)-4);
+   y=cy+lane*S*.027+
+     Math.sin(u*TAU*2.4-t*1.4+p.seed*.05)*S*.105+
+     Math.sin(u*TAU*5+t*.7)*S*.018;
+ }else if(form===1){ // clean circular ring with subtle inner orbit
+   const a=u*TAU*8+t*.45;
+   const r=base*(.77+.045*Math.sin(u*TAU*36+t));
+   x=cx+Math.cos(a)*r;
+   y=cy+Math.sin(a)*r*.88;
+ }else if(form===2){ // dense flower-like radial shape
+   const a=u*TAU*13+t*.35;
+   const petal=.84+.16*Math.cos(u*TAU*26);
+   const r=base*petal;
+   x=cx+Math.cos(a)*r;
+   y=cy+Math.sin(a)*r*.88;
+ }else if(form===3){ // infinity ribbon
+   const a=u*TAU*2+t*.28;
+   const den=1+Math.cos(a)*Math.cos(a);
+   x=cx+(S*.36*Math.cos(a))/den;
+   y=cy+(S*.31*Math.sin(a)*Math.cos(a))/den;
+ }else{ // compact spiral vortex
+   const a=u*TAU*17+t*.55;
+   const r=base*(.08+.9*u);
+   x=cx+Math.cos(a)*r;
+   y=cy+Math.sin(a)*r*.88;
  }
  return [x,y];
 }
-function draw(){
- frame++;
- ctx.fillStyle='rgba(1,3,6,.22)';ctx.fillRect(0,0,W,H);
- // soft colored atmospheric glow
- const g=ctx.createRadialGradient(cx,cy,0,cx,cy,scale*.55);
- g.addColorStop(0,'rgba(35,92,46,.10)');
- g.addColorStop(.5,'rgba(16,55,38,.045)');
- g.addColorStop(1,'rgba(0,0,0,0)');
- ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+function render(){
+ tick++;
+ ctx.fillStyle='rgba(2,4,7,.20)';
+ ctx.fillRect(0,0,W,H);
+ const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,S*.58);
+ glow.addColorStop(0,'rgba(26,86,50,.10)');
+ glow.addColorStop(.55,'rgba(13,43,32,.035)');
+ glow.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
 
- for(let i=0;i<N;i++){
-  const p=particles[i],[tx,ty]=target(p,i,frame);
-  let ax=(tx-p.x)*.018,ay=(ty-p.y)*.018;
-  if(pointer.active){
-   const dx=p.x-pointer.x,dy=p.y-pointer.y,dist=Math.hypot(dx,dy)||1;
-   const reach=pointer.down?190:115;
-   if(dist<reach){
-    const f=(1-dist/reach);
-    ax+=(-dy/dist)*f*(pointer.down?1.6:.65);
-    ay+=( dx/dist)*f*(pointer.down?1.6:.65);
-    if(pointer.down){ax+=dx/dist*f*.75;ay+=dy/dist*f*.75;}
+ const pinchPower=pinch.amount;
+ for(let i=0;i<particles.length;i++){
+   const p=particles[i], [tx,ty]=target(p);
+   let ax=(tx-p.x)*.024, ay=(ty-p.y)*.024;
+   // Pinch pushes particles outward from the midpoint; they spring back on release.
+   if(pinchPower>.001){
+     const dx=p.x-pinch.cx,dy=p.y-pinch.cy,dist=Math.hypot(dx,dy)||1;
+     const force=pinchPower*(.55+Math.min(dist/S,1));
+     ax+=dx/dist*force*1.9;
+     ay+=dy/dist*force*1.9;
    }
-  }
-  p.vx=(p.vx+ax)*.91;p.vy=(p.vy+ay)*.91;
-  p.x+=p.vx;p.y+=p.vy;
-  // golden highlights mixed with electric green
-  const gold=p.hue>.79;
-  const flicker=.58+.42*Math.sin(frame*.07+p.phase);
-  const alpha=Math.min(1,.38+flicker*.55);
-  const color=gold?`rgba(255,218,91,${alpha})`:
-    `rgba(${85+Math.floor(p.hue*35)},${205+Math.floor(p.hue*45)},${91+Math.floor(p.hue*28)},${alpha})`;
-  const vx=p.vx,vy=p.vy;
-  ctx.beginPath();
-  ctx.strokeStyle=color;ctx.lineWidth=p.size;
-  ctx.shadowBlur=gold?9:7;
-  ctx.shadowColor=gold?'#ffd45c':'#65ff88';
-  ctx.moveTo(p.x-vx*p.length*.22,p.y-vy*p.length*.22);
-  ctx.lineTo(p.x+vx*p.length*.8+Math.cos(p.phase+frame*.04)*p.length*.16,
-             p.y+vy*p.length*.8+Math.sin(p.phase+frame*.04)*p.length*.16);
-  ctx.stroke();
-  if(i%7===0){
-   ctx.beginPath();ctx.fillStyle=color;ctx.arc(p.x,p.y,p.size*.7,0,TAU);ctx.fill();
-  }
+   // One-finger movement creates a local fluid swirl.
+   if(pointers.size===1){
+     const pt=[...pointers.values()][0],dx=p.x-pt.x,dy=p.y-pt.y;
+     const d=Math.hypot(dx,dy)||1,reach=S*.22;
+     if(d<reach){
+       const f=(1-d/reach)*.7;
+       ax+=(-dy/d)*f;ay+=(dx/d)*f;
+     }
+   }
+   p.vx=(p.vx+ax)*.88;p.vy=(p.vy+ay)*.88;
+   p.x+=p.vx;p.y+=p.vy;
+   const shimmer=.72+.28*Math.sin(tick*.035+p.phase);
+   const alpha=.5*shimmer;
+   const color=p.gold?`rgba(255,211,91,${alpha})`:`rgba(91,220,128,${alpha})`;
+   ctx.beginPath();
+   ctx.fillStyle=color;
+   ctx.shadowBlur=p.gold?8:6;
+   ctx.shadowColor=p.gold?'rgba(255,203,75,.7)':'rgba(70,255,130,.7)';
+   ctx.arc(p.x,p.y,p.size,0,TAU);
+   ctx.fill();
  }
  ctx.shadowBlur=0;
- requestAnimationFrame(draw);
+ requestAnimationFrame(render);
 }
-function setPointer(e){
- pointer.x=e.clientX;pointer.y=e.clientY;pointer.active=true;
+function updatePinch(){
+ const pts=[...pointers.values()];
+ if(pts.length>=2){
+   const dx=pts[0].x-pts[1].x,dy=pts[0].y-pts[1].y;
+   const dist=Math.hypot(dx,dy);
+   if(!pinch.distance)pinch.distance=dist;
+   // Expanding two fingers scatters; closing them gathers.
+   pinch.amount=clamp(Math.abs(dist-pinch.distance)/Math.max(S*.22,1),0,1.8);
+   pinch.cx=(pts[0].x+pts[1].x)/2;pinch.cy=(pts[0].y+pts[1].y)/2;
+ }else{
+   pinch.distance=0;
+   pinch.amount*=.88;
+   if(pinch.amount<.01)pinch.amount=0;
+ }
 }
 canvas.addEventListener('pointerdown',e=>{
- setPointer(e);pointer.down=true;
- const now=Date.now();
- if(now-lastTap<380){mode=(mode+1)%5;lastTap=0;}
- else lastTap=now;
+ canvas.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===1)dragStart={x:e.clientX,y:e.clientY,moved:false};
+ updatePinch();
 });
-canvas.addEventListener('pointermove',e=>{if(pointer.down)setPointer(e)});
-window.addEventListener('pointerup',()=>pointer.down=false);
-canvas.addEventListener('pointerleave',()=>{if(!pointer.down)pointer.active=false});
-canvas.addEventListener('dblclick',()=>mode=(mode+1)%5);
-window.addEventListener('keydown',e=>{if(e.code==='Space')mode=(mode+1)%5});
+canvas.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(dragStart && pointers.size===1){
+   if(Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)>18)dragStart.moved=true;
+   // Horizontal drag continuously changes the formation.
+   if(dragStart.moved){
+     const dx=e.clientX-dragStart.x;
+     form=((Math.floor((dx+W*2)/Math.max(W*.22,1))%5)+5)%5;
+   }
+ }
+ updatePinch();
+});
+function release(e){
+ pointers.delete(e.pointerId);
+ if(pointers.size===0){
+   if(dragStart&&!dragStart.moved)form=(form+1)%5;
+   dragStart=null;
+ }
+ updatePinch();
+}
+canvas.addEventListener('pointerup',release);
+canvas.addEventListener('pointercancel',release);
 window.addEventListener('resize',resize);
-setTimeout(()=>{document.getElementById('hint').style.opacity='0'},6500);
-resize();draw();
+setTimeout(()=>{const el=document.getElementById('label');if(el)el.style.opacity='0'},7000);
+resize();render();
 })();
 </script>
 </body>
