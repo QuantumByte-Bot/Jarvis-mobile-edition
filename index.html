@@ -1,514 +1,163 @@
-      <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Neural Core</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: radial-gradient(circle at center, #0c1018 0%, #030407 100%);
-      touch-action: none;
-    }
-    #scene {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-    }
-    .mode-bar {
-      position: fixed;
-      bottom: max(22px, env(safe-area-inset-bottom));
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 8px;
-      padding: 6px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 200, 95, 0.25);
-      background: rgba(10, 13, 18, 0.65);
-      backdrop-filter: blur(10px);
-      z-index: 10;
-    }
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: rgba(255, 224, 165, 0.65);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11px;
-      letter-spacing: 0.14em;
-      padding: 6px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.25s ease;
-    }
-    .mode-btn.active {
-      background: rgba(255, 195, 75, 0.22);
-      color: #ffe39f;
-      box-shadow: 0 0 12px rgba(255, 185, 60, 0.35);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>System Display</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: 'Courier New', Courier, monospace;
+  }
+
+  /* Background Video Layer */
+  #bg-video {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    min-width: 100%;
+    min-height: 100%;
+    width: auto;
+    height: auto;
+    transform: translate(-50%, -50%);
+    object-fit: cover;
+    z-index: 1;
+    transition: filter 0.1s;
+  }
+
+  /* Disaster Overlay Effects */
+  #disaster-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    display: none;
+  }
+
+  /* SVG Cracked Glass Layer */
+  #crack-svg {
+    width: 100%;
+    height: 100%;
+    opacity: 0.9;
+  }
+
+  /* Glitch / Dead Pixel Scanlines */
+  .glitch-active #bg-video {
+    filter: invert(1) hue-rotate(180deg) contrast(300%) saturate(500%);
+    animation: shake 0.08s infinite;
+  }
+
+  .glitch-active #disaster-overlay {
+    display: block;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255, 0, 0, 0.15),
+      rgba(0, 255, 0, 0.15) 2px,
+      rgba(0, 0, 255, 0.15) 4px
+    );
+  }
+
+  /* Fake Kernel Panic / System Failure Banner */
+  #crash-text {
+    position: fixed;
+    top: 15%;
+    left: 5%;
+    right: 5%;
+    z-index: 3;
+    color: #ff2a2a;
+    background: rgba(0, 0, 0, 0.85);
+    border: 2px solid #ff2a2a;
+    padding: 15px;
+    font-size: 14px;
+    line-height: 1.4;
+    display: none;
+    text-shadow: 0 0 5px red;
+  }
+
+  @keyframes shake {
+    0% { transform: translate(-51%, -49%) skewX(2deg); }
+    25% { transform: translate(-49%, -51%) skewX(-3deg); }
+    50% { transform: translate(-52%, -50%) skewX(1deg); }
+    75% { transform: translate(-48%, -49%) skewX(-2deg); }
+    100% { transform: translate(-50%, -50%) skewX(0deg); }
+  }
+</style>
 </head>
 <body>
-  <canvas id="scene"></canvas>
 
-  <div class="mode-bar">
-    <button class="mode-btn active" data-mode="0">IDLE</button>
-    <button class="mode-btn" data-mode="1">PULSE</button>
-    <button class="mode-btn" data-mode="2">SURGE</button>
+  <!-- Replace 'your-video.mp4' with a local video file or direct MP4 URL -->
+  <video id="bg-video" autoplay loop muted playsinline>
+    <source src="your-video.mp4" type="video/mp4">
+  </video>
+
+  <!-- Cracked Glass & Glitch Overlay -->
+  <div id="disaster-overlay">
+    <svg id="crack-svg" viewBox="0 0 400 800" preserveAspectRatio="none">
+      <g stroke="rgba(255,255,255,0.85)" stroke-width="1.5" fill="none">
+        <!-- Impact Point at (200, 350) -->
+        <polyline points="200,350 140,280 90,150 20,10" />
+        <polyline points="200,350 270,290 360,180 395,40" />
+        <polyline points="200,350 250,430 330,600 380,790" />
+        <polyline points="200,350 130,440 60,620 10,780" />
+        <polyline points="200,350 180,200 210,0" />
+        <polyline points="200,350 220,520 190,800" />
+        <polyline points="200,350 50,360 0,340" />
+        <polyline points="200,350 340,330 400,370" />
+        <!-- Spiderweb Concentric Fractures -->
+        <polygon points="170,315 235,320 225,390 165,395" stroke-width="1" />
+        <polygon points="140,280 270,290 250,430 130,440" stroke-width="1" />
+        <polygon points="90,150 360,180 330,600 60,620" stroke-width="0.8" />
+      </g>
+    </svg>
   </div>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.187.0/build/three.module.js"
-      }
-    }
-  </script>
+  <!-- System Failure Readout -->
+  <div id="crash-text">
+    <strong>[CRITICAL HARDWARE FAULT]</strong><br>
+    DISPLAY_CONTROLLER_PANIC (0x000000EF)<br>
+    OLED VOLTAGE SURGE DETECTED<br>
+    THERMAL THROTTLE: 98°C — SHUTDOWN FAILED
+  </div>
 
-  <script type="module">
-    import * as THREE from "three";
+<script>
+  const body = document.body;
+  const crashText = document.getElementById('crash-text');
+  let triggered = false;
 
-    const canvas = document.getElementById("scene");
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      powerPreference: "high-performance"
-    });
+  function triggerDisaster() {
+    if (triggered) return;
+    triggered = true;
 
-    const isMobile = window.innerWidth < 768;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
-
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x04060a, 0.036);
-
-    const camera = new THREE.PerspectiveCamera(
-      52,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      120
-    );
-    let targetZoom = isMobile ? 10.5 : 8.2;
-    camera.position.z = targetZoom;
-
-    const rootGroup = new THREE.Group();
-    scene.add(rootGroup);
-
-    // 1. Multi-layered Central Core (Inner Sun + Plasma Shell + Volumetric Glow)
-    const coreGroup = new THREE.Group();
-    rootGroup.add(coreGroup);
-
-    const innerCore = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.45, 4),
-      new THREE.MeshBasicMaterial({ color: 0xfff8e1 })
-    );
-    coreGroup.add(innerCore);
-
-    const wireCore = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.72, 2),
-      new THREE.MeshBasicMaterial({
-        color: 0xffb74d,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.38,
-        blending: THREE.AdditiveBlending
-      })
-    );
-    coreGroup.add(wireCore);
-
-    function createRadialGlow(stops) {
-      const size = 256;
-      const c = document.createElement("canvas");
-      c.width = size;
-      c.height = size;
-      const ctx = c.getContext("2d");
-      const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
-      stops.forEach(([offset, color]) => grad.addColorStop(offset, color));
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, size, size);
-      return new THREE.CanvasTexture(c);
+    // Vibrate phone if supported by mobile browser
+    if (navigator.vibrate) {
+      navigator.vibrate([300, 100, 500, 100, 800]);
     }
 
-    const coreGlow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: createRadialGlow([
-          [0.0, "rgba(255, 252, 235, 1.0)"],
-          [0.18, "rgba(255, 200, 95, 0.9)"],
-          [0.45, "rgba(255, 115, 45, 0.32)"],
-          [0.75, "rgba(80, 190, 255, 0.08)"],
-          [1.0, "rgba(0, 0, 0, 0)"]
-        ]),
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    coreGlow.scale.set(5.4, 5.4, 1);
-    coreGroup.add(coreGlow);
+    // Activate visual glitch and screen crack
+    body.classList.add('glitch-active');
+    crashText.style.display = 'block';
 
-    // 2. Gyroscopic Energy Rings
-    const ringConfigs = [
-      { radius: 1.55, tube: 0.012, color: 0xffca63, tiltX: 1.1, tiltY: 0.3, speed: 0.45 },
-      { radius: 2.15, tube: 0.01, color: 0x4dd0e1, tiltX: -0.7, tiltY: 0.8, speed: -0.35 },
-      { radius: 2.85, tube: 0.008, color: 0xff8a65, tiltX: 0.4, tiltY: -1.1, speed: 0.25 }
-    ];
-
-    const gyroRings = ringConfigs.map((cfg) => {
-      const mesh = new THREE.Mesh(
-        new THREE.TorusGeometry(cfg.radius, cfg.tube, 12, 120),
-        new THREE.MeshBasicMaterial({
-          color: cfg.color,
-          transparent: true,
-          opacity: 0.45,
-          blending: THREE.AdditiveBlending
-        })
-      );
-      mesh.rotation.set(cfg.tiltX, cfg.tiltY, 0);
-      rootGroup.add(mesh);
-      return { mesh, speed: cfg.speed };
-    });
-
-    // 3. 3D Layered Neural Node Cloud
-    const nodeCount = isMobile ? 210 : 340;
-    const nodePositions = new Float32Array(nodeCount * 3);
-    const nodeColors = new Float32Array(nodeCount * 3);
-
-    const palette = [
-      new THREE.Color(0xffca63), // gold
-      new THREE.Color(0x4dd0e1), // cyan
-      new THREE.Color(0xff7043), // coral-orange
-      new THREE.Color(0x69f0ae)  // emerald-mint
-    ];
-
-    const nodes = [];
-    for (let i = 0; i < nodeCount; i++) {
-      const u = Math.random();
-      const v = Math.random();
-      const theta = u * 2.0 * Math.PI;
-      const phi = Math.acos(2.0 * v - 1.0);
-      // Two concentric shells (inner dense core + outer web)
-      const isInner = i < nodeCount * 0.45;
-      const radius = isInner
-        ? 1.25 + Math.random() * 1.65
-        : 2.8 + Math.pow(Math.random(), 0.8) * 2.7;
-
-      const x = radius * Math.sin(phi) * Math.cos(theta);
-      const y = radius * Math.sin(phi) * Math.sin(theta) * 0.88;
-      const z = radius * Math.cos(phi);
-
-      nodePositions[i * 3] = x;
-      nodePositions[i * 3 + 1] = y;
-      nodePositions[i * 3 + 2] = z;
-
-      const col = palette[i % palette.length];
-      nodeColors[i * 3] = col.r;
-      nodeColors[i * 3 + 1] = col.g;
-      nodeColors[i * 3 + 2] = col.b;
-
-      nodes.push({
-        base: new THREE.Vector3(x, y, z),
-        phase: Math.random() * Math.PI * 2,
-        freq: 0.5 + Math.random() * 0.9,
-        amp: isInner ? 0.1 : 0.18
-      });
+    // Request full-screen mode on user tap
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
     }
+  }
 
-    const nodeGeo = new THREE.BufferGeometry();
-    nodeGeo.setAttribute("position", new THREE.BufferAttribute(nodePositions, 3));
-    nodeGeo.setAttribute("color", new THREE.BufferAttribute(nodeColors, 3));
+  // Trigger when someone touches the screen or after a 3-second delay
+  window.addEventListener('touchstart', triggerDisaster);
+  window.addEventListener('click', triggerDisaster);
+  setTimeout(triggerDisaster, 3000);
+</script>
 
-    const nodeSprite = createRadialGlow([
-      [0.0, "rgba(255,255,255,1)"],
-      [0.45, "rgba(255,255,255,0.6)"],
-      [1.0, "rgba(255,255,255,0)"]
-    ]);
-
-    const nodePoints = new THREE.Points(
-      nodeGeo,
-      new THREE.PointsMaterial({
-        size: isMobile ? 0.2 : 0.16,
-        map: nodeSprite,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    rootGroup.add(nodePoints);
-
-    // 4. Connected Neural Filaments
-    const maxLinkDist = 1.65;
-    const links = [];
-    for (let i = 0; i < nodeCount; i++) {
-      let connections = 0;
-      for (let j = i + 1; j < nodeCount; j++) {
-        if (connections >= 5) break;
-        const dx = nodePositions[i * 3] - nodePositions[j * 3];
-        const dy = nodePositions[i * 3 + 1] - nodePositions[j * 3 + 1];
-        const dz = nodePositions[i * 3 + 2] - nodePositions[j * 3 + 2];
-        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (dist < maxLinkDist) {
-          links.push([i, j]);
-          connections++;
-        }
-      }
-    }
-
-    const linePos = new Float32Array(links.length * 6);
-    const lineCol = new Float32Array(links.length * 6);
-    const lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3));
-    lineGeo.setAttribute("color", new THREE.BufferAttribute(lineCol, 3));
-
-    const lineMesh = new THREE.LineSegments(
-      lineGeo,
-      new THREE.LineBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.26,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    rootGroup.add(lineMesh);
-
-    // 5. Traveling Data Pulses along the Neural Links
-    const pulseCount = Math.min(isMobile ? 55 : 95, links.length);
-    const pulsePos = new Float32Array(pulseCount * 3);
-    const pulseCol = new Float32Array(pulseCount * 3);
-    const pulses = [];
-
-    for (let i = 0; i < pulseCount; i++) {
-      const linkIdx = Math.floor((i / pulseCount) * links.length);
-      pulses.push({
-        linkIdx,
-        progress: Math.random(),
-        speed: 0.35 + Math.random() * 0.65
-      });
-    }
-
-    const pulseGeo = new THREE.BufferGeometry();
-    pulseGeo.setAttribute("position", new THREE.BufferAttribute(pulsePos, 3));
-    pulseGeo.setAttribute("color", new THREE.BufferAttribute(pulseCol, 3));
-
-    const pulsePoints = new THREE.Points(
-      pulseGeo,
-      new THREE.PointsMaterial({
-        size: isMobile ? 0.24 : 0.2,
-        map: nodeSprite,
-        vertexColors: true,
-        transparent: true,
-        opacity: 1.0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    rootGroup.add(pulsePoints);
-
-    // 6. Ambient Deep-Space Star Dust
-    const starCount = 260;
-    const starPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      starPos[i * 3] = (Math.random() - 0.5) * 34;
-      starPos[i * 3 + 1] = (Math.random() - 0.5) * 34;
-      starPos[i * 3 + 2] = (Math.random() - 0.5) * 34;
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
-    scene.add(
-      new THREE.Points(
-        starGeo,
-        new THREE.PointsMaterial({
-          size: 0.06,
-          color: 0x90a4ae,
-          transparent: true,
-          opacity: 0.45
-        })
-      )
-    );
-
-    // 7. Energy Mode Controls (IDLE / PULSE / SURGE)
-    let activeMode = 0;
-    const modePresets = [
-      { speedMult: 1.0, coreScale: 1.0, lineOpacity: 0.25, rotSpeed: 0.0022 },
-      { speedMult: 1.85, coreScale: 1.18, lineOpacity: 0.36, rotSpeed: 0.0045 },
-      { speedMult: 3.1, coreScale: 1.38, lineOpacity: 0.5, rotSpeed: 0.0085 }
-    ];
-
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeMode = Number(btn.dataset.mode);
-      });
-    });
-
-    // 8. Touch Drag Rotation + Pinch Zoom
-    let isDragging = false;
-    let prevX = 0;
-    let prevY = 0;
-    let targetRotX = 0.22;
-    let targetRotY = 0;
-    let initialPinchDist = 0;
-
-    canvas.addEventListener("pointerdown", (e) => {
-      isDragging = true;
-      prevX = e.clientX;
-      prevY = e.clientY;
-    });
-
-    window.addEventListener("pointermove", (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - prevX;
-      const dy = e.clientY - prevY;
-      prevX = e.clientX;
-      prevY = e.clientY;
-      targetRotY += dx * 0.0065;
-      targetRotX = Math.max(-1.3, Math.min(1.3, targetRotX + dy * 0.0065));
-    });
-
-    window.addEventListener("pointerup", () => {
-      isDragging = false;
-    });
-
-    canvas.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 2) {
-        isDragging = false;
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        initialPinchDist = Math.hypot(dx, dy);
-      }
-    }, { passive: true });
-
-    canvas.addEventListener("touchmove", (e) => {
-      if (e.touches.length === 2 && initialPinchDist > 0) {
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        const dist = Math.hypot(dx, dy);
-        const delta = (initialPinchDist - dist) * 0.025;
-        targetZoom = Math.max(4.5, Math.min(16, targetZoom + delta));
-        initialPinchDist = dist;
-      }
-    }, { passive: true });
-
-    window.addEventListener("wheel", (e) => {
-      targetZoom = Math.max(4.5, Math.min(16, targetZoom + e.deltaY * 0.005));
-    }, { passive: true });
-
-    window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // 9. Animation Loop
-    const timer = new THREE.Timer();
-
-    function animate(timestamp) {
-      requestAnimationFrame(animate);
-      timer.update(timestamp);
-      const dt = Math.min(timer.getDelta(), 0.05);
-      const elapsed = timer.getElapsed();
-      const preset = modePresets[activeMode];
-
-      // Core breathing & wireframe counter-rotation
-      const beat = preset.coreScale + Math.sin(elapsed * 2.6 * preset.speedMult) * 0.12;
-      innerCore.scale.setScalar(beat);
-      wireCore.scale.setScalar(beat * 1.15);
-      wireCore.rotation.y += dt * 0.45 * preset.speedMult;
-      wireCore.rotation.x -= dt * 0.28 * preset.speedMult;
-      coreGlow.scale.set(5.4 * beat, 5.4 * beat, 1);
-
-      // Gyroscopic rings
-      gyroRings.forEach((r) => {
-        r.mesh.rotation.z += dt * r.speed * preset.speedMult;
-        r.mesh.rotation.x += dt * r.speed * 0.35 * preset.speedMult;
-      });
-
-      // Node organic drift
-      const pArr = nodeGeo.attributes.position.array;
-      for (let i = 0; i < nodeCount; i++) {
-        const n = nodes[i];
-        const s = elapsed * n.freq * (0.7 + preset.speedMult * 0.3) + n.phase;
-        pArr[i * 3] = n.base.x + Math.sin(s) * n.amp;
-        pArr[i * 3 + 1] = n.base.y + Math.cos(s * 0.9) * n.amp;
-        pArr[i * 3 + 2] = n.base.z + Math.sin(s * 1.1) * n.amp;
-      }
-      nodeGeo.attributes.position.needsUpdate = true;
-
-      // Update filament lines
-      lineMesh.material.opacity += (preset.lineOpacity - lineMesh.material.opacity) * 0.08;
-      const lArr = lineGeo.attributes.position.array;
-      const lCol = lineGeo.attributes.color.array;
-      for (let k = 0; k < links.length; k++) {
-        const [a, b] = links[k];
-        const idx = k * 6;
-        lArr[idx] = pArr[a * 3];
-        lArr[idx + 1] = pArr[a * 3 + 1];
-        lArr[idx + 2] = pArr[a * 3 + 2];
-
-        lArr[idx + 3] = pArr[b * 3];
-        lArr[idx + 4] = pArr[b * 3 + 1];
-        lArr[idx + 5] = pArr[b * 3 + 2];
-
-        lCol[idx] = nodeColors[a * 3];
-        lCol[idx + 1] = nodeColors[a * 3 + 1];
-        lCol[idx + 2] = nodeColors[a * 3 + 2];
-
-        lCol[idx + 3] = nodeColors[b * 3];
-        lCol[idx + 4] = nodeColors[b * 3 + 1];
-        lCol[idx + 5] = nodeColors[b * 3 + 2];
-      }
-      lineGeo.attributes.position.needsUpdate = true;
-      lineGeo.attributes.color.needsUpdate = true;
-
-      // Update traveling energy pulses along filaments
-      const puPos = pulseGeo.attributes.position.array;
-      const puCol = pulseGeo.attributes.color.array;
-      for (let i = 0; i < pulseCount; i++) {
-        const p = pulses[i];
-        p.progress += dt * p.speed * preset.speedMult;
-        if (p.progress >= 1) {
-          p.progress = 0;
-          p.linkIdx = Math.floor(Math.random() * links.length);
-        }
-        const [a, b] = links[p.linkIdx];
-        const t = p.progress;
-        puPos[i * 3] = pArr[a * 3] + (pArr[b * 3] - pArr[a * 3]) * t;
-        puPos[i * 3 + 1] = pArr[a * 3 + 1] + (pArr[b * 3 + 1] - pArr[a * 3 + 1]) * t;
-        puPos[i * 3 + 2] = pArr[a * 3 + 2] + (pArr[b * 3 + 2] - pArr[a * 3 + 2]) * t;
-
-        puCol[i * 3] = 1.0;
-        puCol[i * 3 + 1] = 0.92;
-        puCol[i * 3 + 2] = 0.72;
-      }
-      pulseGeo.attributes.position.needsUpdate = true;
-      pulseGeo.attributes.color.needsUpdate = true;
-
-      // Smooth rotation & zoom
-      if (!isDragging) {
-        targetRotY += preset.rotSpeed;
-      }
-      rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.08;
-      rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.08;
-      camera.position.z += (targetZoom - camera.position.z) * 0.1;
-
-      renderer.render(scene, camera);
-    }
-
-    requestAnimationFrame(animate);
-  </script>
 </body>
 </html>
-
-       
