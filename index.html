@@ -1,185 +1,167 @@
 
-  <!DOCTYPE html>
+     <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>3D Deep Space</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#020508">
+<title>Living Particle Galaxy</title>
 <style>
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
+  * { box-sizing: border-box; }
   html, body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #020308;
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #020508; touch-action: none;
   }
-  canvas {
-    display: block;
-    width: 100vw;
-    height: 100vh;
+  canvas { display: block; width: 100vw; height: 100dvh; }
+  .hint {
+    position: fixed; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom));
+    text-align: center; color: rgba(180,220,205,.48);
+    font: 11px system-ui, sans-serif; letter-spacing: 2px;
+    pointer-events: none; text-transform: uppercase;
+    animation: fade 5s ease forwards;
   }
+  @keyframes fade { 0%,65% {opacity:1} 100% {opacity:0} }
 </style>
 </head>
 <body>
-<canvas id="space"></canvas>
-
+<canvas id="galaxy"></canvas>
+<div class="hint">Touch • Drag • Release</div>
 <script>
-const canvas = document.getElementById('space');
-const ctx = canvas.getContext('2d');
+(() => {
+  const canvas = document.getElementById('galaxy');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  let w, h, cx, cy, dpr, particles = [];
+  let pointer = { x: -9999, y: -9999, active: false, down: false };
+  let time = 0;
 
-let w, h, cx, cy;
-function resize() {
-  w = canvas.width = window.innerWidth * devicePixelRatio;
-  h = canvas.height = window.innerHeight * devicePixelRatio;
-  cx = w / 2;
-  cy = h / 2;
-}
-window.addEventListener('resize', resize);
-resize();
+  const COUNT = 2300;
+  const TAU = Math.PI * 2;
+  const rand = (a,b) => a + Math.random() * (b-a);
 
-// 3D Starfield setup
-const STAR_COUNT = 450;
-const stars = [];
-for (let i = 0; i < STAR_COUNT; i++) {
-  stars.push({
-    x: (Math.random() - 0.5) * 2000,
-    y: (Math.random() - 0.5) * 2000,
-    z: Math.random() * 2000,
-    color: ['#ffffff', '#cce6ff', '#ffd9b3', '#b3d9ff'][Math.floor(Math.random() * 4)]
-  });
-}
-
-// Interactive tilt (touch/mouse)
-let targetTiltX = 0, targetTiltY = 0;
-let tiltX = 0, tiltY = 0;
-
-window.addEventListener('touchmove', (e) => {
-  if (e.touches[0]) {
-    targetTiltX = (e.touches[0].clientX / window.innerWidth - 0.5) * 120;
-    targetTiltY = (e.touches[0].clientY / window.innerHeight - 0.5) * 120;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight; cx = w/2; cy = h/2;
+    canvas.width = Math.floor(w*dpr);
+    canvas.height = Math.floor(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const radius = Math.min(w,h) * 0.30;
+    particles = Array.from({length: COUNT}, (_,i) => {
+      const arm = i % 5;
+      const a = rand(0,TAU);
+      const r = Math.sqrt(Math.random()) * radius * 1.42;
+      return {
+        a: a + arm * TAU/5,
+        r,
+        baseR: r,
+        speed: rand(.0015,.008) * (Math.random() < .5 ? -1 : 1),
+        size: rand(.45,1.65),
+        phase: rand(0,TAU),
+        drift: rand(2,18),
+        hue: Math.random(),
+        arm,
+        z: rand(.55,1.4)
+      };
+    });
   }
-});
 
-let angle = 0;
+  function draw() {
+    time += 1;
+    ctx.fillStyle = 'rgba(2,5,8,0.24)';
+    ctx.fillRect(0,0,w,h);
 
-function drawNebula() {
-  const grad1 = ctx.createRadialGradient(cx * 0.7, cy * 0.6, 10, cx * 0.7, cy * 0.6, Math.max(w, h) * 0.7);
-  grad1.addColorStop(0, 'rgba(55, 25, 110, 0.28)');
-  grad1.addColorStop(0.5, 'rgba(15, 35, 85, 0.14)');
-  grad1.addColorStop(1, 'rgba(2, 3, 8, 0)');
-  ctx.fillStyle = grad1;
-  ctx.fillRect(0, 0, w, h);
+    const scale = Math.min(w,h);
+    const radius = scale * .30;
+    const pulse = 1 + Math.sin(time*.012)*.035;
 
-  const grad2 = ctx.createRadialGradient(cx * 1.3, cy * 1.3, 10, cx * 1.3, cy * 1.3, Math.max(w, h) * 0.6);
-  grad2.addColorStop(0, 'rgba(0, 120, 160, 0.18)');
-  grad2.addColorStop(1, 'rgba(2, 3, 8, 0)');
-  ctx.fillStyle = grad2;
-  ctx.fillRect(0, 0, w, h);
-}
+    // Soft central glow
+    const glow = ctx.createRadialGradient(cx,cy,0,cx,cy,radius*1.5);
+    glow.addColorStop(0,'rgba(18,85,58,.14)');
+    glow.addColorStop(.48,'rgba(7,38,35,.07)');
+    glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0,0,w,h);
 
-function drawPlanet(rot) {
-  const px = cx + tiltX * 0.4;
-  const py = cy + tiltY * 0.4;
-  const radius = Math.min(w, h) * 0.16;
-
-  // Back half of planetary rings
-  ctx.save();
-  ctx.translate(px, py);
-  ctx.rotate(-0.35);
-  ctx.strokeStyle = 'rgba(140, 190, 255, 0.35)';
-  ctx.lineWidth = radius * 0.18;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, radius * 2.1, radius * 0.48, 0, Math.PI, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-
-  // Planet sphere with 3D shading
-  const sphereGrad = ctx.createRadialGradient(
-    px - radius * 0.35, py - radius * 0.35, radius * 0.1,
-    px, py, radius
-  );
-  sphereGrad.addColorStop(0, '#6bb8ff');
-  sphereGrad.addColorStop(0.45, '#1e4d92');
-  sphereGrad.addColorStop(0.85, '#091630');
-  sphereGrad.addColorStop(1, '#02050d');
-
-  ctx.beginPath();
-  ctx.arc(px, py, radius, 0, Math.PI * 2);
-  ctx.fillStyle = sphereGrad;
-  ctx.fill();
-
-  // Subtle 3D latitude/longitude wireframe grid rotating across the planet
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(px, py, radius, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.strokeStyle = 'rgba(130, 210, 255, 0.15)';
-  ctx.lineWidth = 1.5;
-
-  for (let i = -2; i <= 2; i++) {
-    const offset = Math.sin(rot + i * 0.6) * radius;
-    ctx.beginPath();
-    ctx.ellipse(px, py, Math.abs(offset), radius, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Front half of planetary rings
-  ctx.save();
-  ctx.translate(px, py);
-  ctx.rotate(-0.35);
-  ctx.strokeStyle = 'rgba(170, 215, 255, 0.55)';
-  ctx.lineWidth = radius * 0.18;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, radius * 2.1, radius * 0.48, 0, 0, Math.PI);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function animate() {
-  ctx.fillStyle = 'rgba(2, 3, 8, 0.45)';
-  ctx.fillRect(0, 0, w, h);
-
-  tiltX += (targetTiltX - tiltX) * 0.05;
-  tiltY += (targetTiltY - tiltY) * 0.05;
-
-  drawNebula();
-
-  // Update & draw 3D stars flying toward camera
-  for (let s of stars) {
-    s.z -= 4.5;
-    if (s.z <= 1) {
-      s.z = 2000;
-      s.x = (Math.random() - 0.5) * 2000;
-      s.y = (Math.random() - 0.5) * 2000;
-    }
-
-    const scale = 600 / s.z;
-    const sx = cx + (s.x + tiltX * 2) * scale;
-    const sy = cy + (s.y + tiltY * 2) * scale;
-    const size = Math.max(0.6, (1 - s.z / 2000) * 3.2 * devicePixelRatio);
-
-    if (sx >= 0 && sx <= w && sy >= 0 && sy <= h) {
-      ctx.fillStyle = s.color;
-      ctx.globalAlpha = Math.min(1, (1 - s.z / 2000) * 1.3);
+    // Fine orbiting arcs
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(time*.0015);
+    for (let k=0;k<3;k++) {
       ctx.beginPath();
-      ctx.arc(sx, sy, size, 0, Math.PI * 2);
+      ctx.ellipse(0,0,radius*(.72+k*.17),radius*(.22+k*.075),k*.48,0,TAU);
+      ctx.strokeStyle = `rgba(77,190,125,${.045-k*.009})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    for (const p of particles) {
+      p.a += p.speed * (1 + p.r/radius);
+      const swirl = Math.sin(time*.009+p.phase)*p.drift;
+      let r = (p.baseR + swirl) * pulse;
+      let angle = p.a + Math.sin(time*.004+p.phase)*.08;
+      let x = cx + Math.cos(angle)*r*p.z;
+      let y = cy + Math.sin(angle)*r*.72*p.z;
+
+      // Touch creates a flowing disturbance around the finger
+      if (pointer.active) {
+        const dx = x-pointer.x, dy = y-pointer.y;
+        const dist = Math.sqrt(dx*dx+dy*dy) || 1;
+        const reach = pointer.down ? 175 : 105;
+        if (dist < reach) {
+          const force = (1-dist/reach);
+          const twist = pointer.down ? 1.9 : .75;
+          x += (-dy/dist)*force*twist*48;
+          y += ( dx/dist)*force*twist*48;
+          if (pointer.down) {
+            x += dx/dist*force*24;
+            y += dy/dist*force*24;
+          }
+        }
+      }
+
+      const warm = p.hue > .73;
+      const alpha = .34 + .58*(.5+.5*Math.sin(time*.025+p.phase));
+      const color = warm
+        ? `rgba(218,207,78,${alpha})`
+        : `rgba(${65+Math.floor(p.hue*30)},${180+Math.floor(p.hue*65)},${105+Math.floor(p.hue*40)},${alpha})`;
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      ctx.shadowBlur = 5;
+      ctx.shadowColor = warm ? 'rgba(230,210,65,.65)' : 'rgba(55,220,135,.65)';
+      ctx.arc(x,y,p.size,0,TAU);
       ctx.fill();
     }
+    ctx.shadowBlur = 0;
+
+    // Bright spiral core
+    for (let j=0;j<5;j++) {
+      const a = time*.012 + j*TAU/5;
+      const rr = 9 + j*3 + Math.sin(time*.025+j)*3;
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(190,235,130,.7)';
+      ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,1.5,0,TAU);
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
   }
-  ctx.globalAlpha = 1;
 
-  angle += 0.008;
-  drawPlanet(angle);
-
-  requestAnimationFrame(animate);
-}
-
-animate();
+  function move(e) {
+    const t = e.touches ? e.touches[0] : e;
+    pointer.x = t.clientX; pointer.y = t.clientY; pointer.active = true;
+  }
+  canvas.addEventListener('pointerdown', e => { pointer.down=true; move(e); });
+  canvas.addEventListener('pointermove', e => { if (pointer.down) move(e); });
+  window.addEventListener('pointerup', () => { pointer.down=false; });
+  canvas.addEventListener('pointerenter', move);
+  canvas.addEventListener('pointerleave', () => { if (!pointer.down) pointer.active=false; });
+  canvas.addEventListener('touchstart', e => { move(e); pointer.down=true; }, {passive:true});
+  canvas.addEventListener('touchmove', e => move(e), {passive:true});
+  canvas.addEventListener('touchend', () => { pointer.down=false; pointer.active=false; }, {passive:true});
+  window.addEventListener('resize', resize);
+  resize();
+  ctx.fillStyle = '#020508'; ctx.fillRect(0,0,w,h);
+  draw();
+})();
 </script>
 </body>
 </html>
