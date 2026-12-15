@@ -1,166 +1,138 @@
-
-     <!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#020508">
-<title>Living Particle Galaxy</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#020306">
+<title>Neon Particle Flow</title>
 <style>
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; width: 100%; height: 100%; overflow: hidden;
-    background: #020508; touch-action: none;
-  }
-  canvas { display: block; width: 100vw; height: 100dvh; }
-  .hint {
-    position: fixed; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom));
-    text-align: center; color: rgba(180,220,205,.48);
-    font: 11px system-ui, sans-serif; letter-spacing: 2px;
-    pointer-events: none; text-transform: uppercase;
-    animation: fade 5s ease forwards;
-  }
-  @keyframes fade { 0%,65% {opacity:1} 100% {opacity:0} }
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020306;touch-action:none}
+canvas{display:block;width:100vw;height:100dvh}
+#hint{position:fixed;bottom:22px;left:0;right:0;text-align:center;
+font:10px system-ui,sans-serif;letter-spacing:2px;color:#8da99b88;
+pointer-events:none;transition:opacity 1s}
 </style>
 </head>
 <body>
-<canvas id="galaxy"></canvas>
-<div class="hint">Touch • Drag • Release</div>
+<canvas id="c"></canvas><div id="hint">TAP TO CHANGE FORMATION · DRAG TO DISTURB</div>
 <script>
 (() => {
-  const canvas = document.getElementById('galaxy');
-  const ctx = canvas.getContext('2d', { alpha: false });
-  let w, h, cx, cy, dpr, particles = [];
-  let pointer = { x: -9999, y: -9999, active: false, down: false };
-  let time = 0;
+'use strict';
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
+let W,H,D,cx,cy,scale,particles=[],mode=0,frame=0,lastTap=0;
+const TAU=Math.PI*2,N=2600;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const pointer={x:-1000,y:-1000,down:false,active:false,px:0,py:0};
+const modes=['FLOW','ORBIT','SPHERE','LIGHT RAIN','SPIRAL'];
 
-  const COUNT = 2300;
-  const TAU = Math.PI * 2;
-  const rand = (a,b) => a + Math.random() * (b-a);
+function resize(){
+ D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);
+ ctx.setTransform(D,0,0,D,0,0);cx=W/2;cy=H*.48;scale=Math.min(W,H);
+ particles=Array.from({length:N},(_,i)=>({
+   seed:Math.random()*TAU, u:i/N, x:rand(0,W),y:rand(0,H),
+   vx:0,vy:0, size:rand(.55,1.45), phase:rand(0,TAU),
+   hue:Math.random(), length:rand(3,13), speed:rand(.5,1.5)
+ }));
+}
+function target(p,i,t){
+ const a=p.u*TAU*12+p.seed*.12;
+ const r=scale*.235;
+ let x=cx,y=cy;
+ if(mode===0){ // broad flowing horizontal stream
+   const span=W*.92;
+   x=cx+(p.u-.5)*span;
+   y=cy+Math.sin(p.u*TAU*3+t*.018+p.seed)*scale*.105+
+      Math.sin(p.u*TAU*8-t*.012)*scale*.025;
+   y+=(p.hue-.5)*scale*.11;
+ }else if(mode===1){ // radial flower / orbit
+   const ang=p.u*TAU*7+t*.004;
+   const petal=.62+.38*Math.cos(p.u*TAU*14+t*.008);
+   const rr=r*(.38+.62*petal)+Math.sin(t*.018+p.seed)*7;
+   x=cx+Math.cos(ang)*rr;
+   y=cy+Math.sin(ang)*rr*.78;
+ }else if(mode===2){ // glowing spherical shell
+   const ang=p.u*TAU*19+t*.003;
+   const rr=r*(.88+.09*Math.sin(p.u*TAU*31+t*.01));
+   x=cx+Math.cos(ang)*rr;
+   y=cy+Math.sin(ang)*rr;
+ }else if(mode===3){ // vertical light rain
+   x=(p.u*W+Math.sin(t*.009+p.seed)*scale*.045)%W;
+   y=((p.seed*100+t*p.speed*2.3)%(H+100))-50;
+   x+=Math.sin(y*.018+t*.012)*scale*.025;
+ }else{ // compact twisting spiral ball
+   const ang=p.u*TAU*23+t*.008;
+   const rr=r*(.18+.78*p.u)+Math.sin(ang*2+t*.01)*scale*.012;
+   x=cx+Math.cos(ang)*rr;
+   y=cy+Math.sin(ang)*rr*.78;
+ }
+ return [x,y];
+}
+function draw(){
+ frame++;
+ ctx.fillStyle='rgba(1,3,6,.22)';ctx.fillRect(0,0,W,H);
+ // soft colored atmospheric glow
+ const g=ctx.createRadialGradient(cx,cy,0,cx,cy,scale*.55);
+ g.addColorStop(0,'rgba(35,92,46,.10)');
+ g.addColorStop(.5,'rgba(16,55,38,.045)');
+ g.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
 
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = innerWidth; h = innerHeight; cx = w/2; cy = h/2;
-    canvas.width = Math.floor(w*dpr);
-    canvas.height = Math.floor(h*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    const radius = Math.min(w,h) * 0.30;
-    particles = Array.from({length: COUNT}, (_,i) => {
-      const arm = i % 5;
-      const a = rand(0,TAU);
-      const r = Math.sqrt(Math.random()) * radius * 1.42;
-      return {
-        a: a + arm * TAU/5,
-        r,
-        baseR: r,
-        speed: rand(.0015,.008) * (Math.random() < .5 ? -1 : 1),
-        size: rand(.45,1.65),
-        phase: rand(0,TAU),
-        drift: rand(2,18),
-        hue: Math.random(),
-        arm,
-        z: rand(.55,1.4)
-      };
-    });
+ for(let i=0;i<N;i++){
+  const p=particles[i],[tx,ty]=target(p,i,frame);
+  let ax=(tx-p.x)*.018,ay=(ty-p.y)*.018;
+  if(pointer.active){
+   const dx=p.x-pointer.x,dy=p.y-pointer.y,dist=Math.hypot(dx,dy)||1;
+   const reach=pointer.down?190:115;
+   if(dist<reach){
+    const f=(1-dist/reach);
+    ax+=(-dy/dist)*f*(pointer.down?1.6:.65);
+    ay+=( dx/dist)*f*(pointer.down?1.6:.65);
+    if(pointer.down){ax+=dx/dist*f*.75;ay+=dy/dist*f*.75;}
+   }
   }
-
-  function draw() {
-    time += 1;
-    ctx.fillStyle = 'rgba(2,5,8,0.24)';
-    ctx.fillRect(0,0,w,h);
-
-    const scale = Math.min(w,h);
-    const radius = scale * .30;
-    const pulse = 1 + Math.sin(time*.012)*.035;
-
-    // Soft central glow
-    const glow = ctx.createRadialGradient(cx,cy,0,cx,cy,radius*1.5);
-    glow.addColorStop(0,'rgba(18,85,58,.14)');
-    glow.addColorStop(.48,'rgba(7,38,35,.07)');
-    glow.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0,0,w,h);
-
-    // Fine orbiting arcs
-    ctx.save();
-    ctx.translate(cx,cy);
-    ctx.rotate(time*.0015);
-    for (let k=0;k<3;k++) {
-      ctx.beginPath();
-      ctx.ellipse(0,0,radius*(.72+k*.17),radius*(.22+k*.075),k*.48,0,TAU);
-      ctx.strokeStyle = `rgba(77,190,125,${.045-k*.009})`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    for (const p of particles) {
-      p.a += p.speed * (1 + p.r/radius);
-      const swirl = Math.sin(time*.009+p.phase)*p.drift;
-      let r = (p.baseR + swirl) * pulse;
-      let angle = p.a + Math.sin(time*.004+p.phase)*.08;
-      let x = cx + Math.cos(angle)*r*p.z;
-      let y = cy + Math.sin(angle)*r*.72*p.z;
-
-      // Touch creates a flowing disturbance around the finger
-      if (pointer.active) {
-        const dx = x-pointer.x, dy = y-pointer.y;
-        const dist = Math.sqrt(dx*dx+dy*dy) || 1;
-        const reach = pointer.down ? 175 : 105;
-        if (dist < reach) {
-          const force = (1-dist/reach);
-          const twist = pointer.down ? 1.9 : .75;
-          x += (-dy/dist)*force*twist*48;
-          y += ( dx/dist)*force*twist*48;
-          if (pointer.down) {
-            x += dx/dist*force*24;
-            y += dy/dist*force*24;
-          }
-        }
-      }
-
-      const warm = p.hue > .73;
-      const alpha = .34 + .58*(.5+.5*Math.sin(time*.025+p.phase));
-      const color = warm
-        ? `rgba(218,207,78,${alpha})`
-        : `rgba(${65+Math.floor(p.hue*30)},${180+Math.floor(p.hue*65)},${105+Math.floor(p.hue*40)},${alpha})`;
-      ctx.beginPath();
-      ctx.fillStyle = color;
-      ctx.shadowBlur = 5;
-      ctx.shadowColor = warm ? 'rgba(230,210,65,.65)' : 'rgba(55,220,135,.65)';
-      ctx.arc(x,y,p.size,0,TAU);
-      ctx.fill();
-    }
-    ctx.shadowBlur = 0;
-
-    // Bright spiral core
-    for (let j=0;j<5;j++) {
-      const a = time*.012 + j*TAU/5;
-      const rr = 9 + j*3 + Math.sin(time*.025+j)*3;
-      ctx.beginPath();
-      ctx.fillStyle = 'rgba(190,235,130,.7)';
-      ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,1.5,0,TAU);
-      ctx.fill();
-    }
-    requestAnimationFrame(draw);
+  p.vx=(p.vx+ax)*.91;p.vy=(p.vy+ay)*.91;
+  p.x+=p.vx;p.y+=p.vy;
+  // golden highlights mixed with electric green
+  const gold=p.hue>.79;
+  const flicker=.58+.42*Math.sin(frame*.07+p.phase);
+  const alpha=Math.min(1,.38+flicker*.55);
+  const color=gold?`rgba(255,218,91,${alpha})`:
+    `rgba(${85+Math.floor(p.hue*35)},${205+Math.floor(p.hue*45)},${91+Math.floor(p.hue*28)},${alpha})`;
+  const vx=p.vx,vy=p.vy;
+  ctx.beginPath();
+  ctx.strokeStyle=color;ctx.lineWidth=p.size;
+  ctx.shadowBlur=gold?9:7;
+  ctx.shadowColor=gold?'#ffd45c':'#65ff88';
+  ctx.moveTo(p.x-vx*p.length*.22,p.y-vy*p.length*.22);
+  ctx.lineTo(p.x+vx*p.length*.8+Math.cos(p.phase+frame*.04)*p.length*.16,
+             p.y+vy*p.length*.8+Math.sin(p.phase+frame*.04)*p.length*.16);
+  ctx.stroke();
+  if(i%7===0){
+   ctx.beginPath();ctx.fillStyle=color;ctx.arc(p.x,p.y,p.size*.7,0,TAU);ctx.fill();
   }
-
-  function move(e) {
-    const t = e.touches ? e.touches[0] : e;
-    pointer.x = t.clientX; pointer.y = t.clientY; pointer.active = true;
-  }
-  canvas.addEventListener('pointerdown', e => { pointer.down=true; move(e); });
-  canvas.addEventListener('pointermove', e => { if (pointer.down) move(e); });
-  window.addEventListener('pointerup', () => { pointer.down=false; });
-  canvas.addEventListener('pointerenter', move);
-  canvas.addEventListener('pointerleave', () => { if (!pointer.down) pointer.active=false; });
-  canvas.addEventListener('touchstart', e => { move(e); pointer.down=true; }, {passive:true});
-  canvas.addEventListener('touchmove', e => move(e), {passive:true});
-  canvas.addEventListener('touchend', () => { pointer.down=false; pointer.active=false; }, {passive:true});
-  window.addEventListener('resize', resize);
-  resize();
-  ctx.fillStyle = '#020508'; ctx.fillRect(0,0,w,h);
-  draw();
+ }
+ ctx.shadowBlur=0;
+ requestAnimationFrame(draw);
+}
+function setPointer(e){
+ pointer.x=e.clientX;pointer.y=e.clientY;pointer.active=true;
+}
+canvas.addEventListener('pointerdown',e=>{
+ setPointer(e);pointer.down=true;
+ const now=Date.now();
+ if(now-lastTap<380){mode=(mode+1)%5;lastTap=0;}
+ else lastTap=now;
+});
+canvas.addEventListener('pointermove',e=>{if(pointer.down)setPointer(e)});
+window.addEventListener('pointerup',()=>pointer.down=false);
+canvas.addEventListener('pointerleave',()=>{if(!pointer.down)pointer.active=false});
+canvas.addEventListener('dblclick',()=>mode=(mode+1)%5);
+window.addEventListener('keydown',e=>{if(e.code==='Space')mode=(mode+1)%5});
+window.addEventListener('resize',resize);
+setTimeout(()=>{document.getElementById('hint').style.opacity='0'},6500);
+resize();draw();
 })();
 </script>
 </body>
