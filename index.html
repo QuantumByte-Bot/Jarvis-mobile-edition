@@ -1,163 +1,185 @@
-<!DOCTYPE html>
+
+    <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>System Display</title>
+<title>3D Deep Space</title>
 <style>
   * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    user-select: none;
   }
-
-  body, html {
+  html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #000;
-    font-family: 'Courier New', Courier, monospace;
+    background: #020308;
   }
-
-  /* Background Video Layer */
-  #bg-video {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    min-width: 100%;
-    min-height: 100%;
-    width: auto;
-    height: auto;
-    transform: translate(-50%, -50%);
-    object-fit: cover;
-    z-index: 1;
-    transition: filter 0.1s;
-  }
-
-  /* Disaster Overlay Effects */
-  #disaster-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    display: none;
-  }
-
-  /* SVG Cracked Glass Layer */
-  #crack-svg {
-    width: 100%;
-    height: 100%;
-    opacity: 0.9;
-  }
-
-  /* Glitch / Dead Pixel Scanlines */
-  .glitch-active #bg-video {
-    filter: invert(1) hue-rotate(180deg) contrast(300%) saturate(500%);
-    animation: shake 0.08s infinite;
-  }
-
-  .glitch-active #disaster-overlay {
+  canvas {
     display: block;
-    background: repeating-linear-gradient(
-      0deg,
-      rgba(255, 0, 0, 0.15),
-      rgba(0, 255, 0, 0.15) 2px,
-      rgba(0, 0, 255, 0.15) 4px
-    );
-  }
-
-  /* Fake Kernel Panic / System Failure Banner */
-  #crash-text {
-    position: fixed;
-    top: 15%;
-    left: 5%;
-    right: 5%;
-    z-index: 3;
-    color: #ff2a2a;
-    background: rgba(0, 0, 0, 0.85);
-    border: 2px solid #ff2a2a;
-    padding: 15px;
-    font-size: 14px;
-    line-height: 1.4;
-    display: none;
-    text-shadow: 0 0 5px red;
-  }
-
-  @keyframes shake {
-    0% { transform: translate(-51%, -49%) skewX(2deg); }
-    25% { transform: translate(-49%, -51%) skewX(-3deg); }
-    50% { transform: translate(-52%, -50%) skewX(1deg); }
-    75% { transform: translate(-48%, -49%) skewX(-2deg); }
-    100% { transform: translate(-50%, -50%) skewX(0deg); }
+    width: 100vw;
+    height: 100vh;
   }
 </style>
 </head>
 <body>
-
-  <!-- Replace 'your-video.mp4' with a local video file or direct MP4 URL -->
-  <video id="bg-video" autoplay loop muted playsinline>
-    <source src="your-video.mp4" type="video/mp4">
-  </video>
-
-  <!-- Cracked Glass & Glitch Overlay -->
-  <div id="disaster-overlay">
-    <svg id="crack-svg" viewBox="0 0 400 800" preserveAspectRatio="none">
-      <g stroke="rgba(255,255,255,0.85)" stroke-width="1.5" fill="none">
-        <!-- Impact Point at (200, 350) -->
-        <polyline points="200,350 140,280 90,150 20,10" />
-        <polyline points="200,350 270,290 360,180 395,40" />
-        <polyline points="200,350 250,430 330,600 380,790" />
-        <polyline points="200,350 130,440 60,620 10,780" />
-        <polyline points="200,350 180,200 210,0" />
-        <polyline points="200,350 220,520 190,800" />
-        <polyline points="200,350 50,360 0,340" />
-        <polyline points="200,350 340,330 400,370" />
-        <!-- Spiderweb Concentric Fractures -->
-        <polygon points="170,315 235,320 225,390 165,395" stroke-width="1" />
-        <polygon points="140,280 270,290 250,430 130,440" stroke-width="1" />
-        <polygon points="90,150 360,180 330,600 60,620" stroke-width="0.8" />
-      </g>
-    </svg>
-  </div>
-
-  <!-- System Failure Readout -->
-  <div id="crash-text">
-    <strong>[CRITICAL HARDWARE FAULT]</strong><br>
-    DISPLAY_CONTROLLER_PANIC (0x000000EF)<br>
-    OLED VOLTAGE SURGE DETECTED<br>
-    THERMAL THROTTLE: 98°C — SHUTDOWN FAILED
-  </div>
+<canvas id="space"></canvas>
 
 <script>
-  const body = document.body;
-  const crashText = document.getElementById('crash-text');
-  let triggered = false;
+const canvas = document.getElementById('space');
+const ctx = canvas.getContext('2d');
 
-  function triggerDisaster() {
-    if (triggered) return;
-    triggered = true;
+let w, h, cx, cy;
+function resize() {
+  w = canvas.width = window.innerWidth * devicePixelRatio;
+  h = canvas.height = window.innerHeight * devicePixelRatio;
+  cx = w / 2;
+  cy = h / 2;
+}
+window.addEventListener('resize', resize);
+resize();
 
-    // Vibrate phone if supported by mobile browser
-    if (navigator.vibrate) {
-      navigator.vibrate([300, 100, 500, 100, 800]);
+// 3D Starfield setup
+const STAR_COUNT = 450;
+const stars = [];
+for (let i = 0; i < STAR_COUNT; i++) {
+  stars.push({
+    x: (Math.random() - 0.5) * 2000,
+    y: (Math.random() - 0.5) * 2000,
+    z: Math.random() * 2000,
+    color: ['#ffffff', '#cce6ff', '#ffd9b3', '#b3d9ff'][Math.floor(Math.random() * 4)]
+  });
+}
+
+// Interactive tilt (touch/mouse)
+let targetTiltX = 0, targetTiltY = 0;
+let tiltX = 0, tiltY = 0;
+
+window.addEventListener('touchmove', (e) => {
+  if (e.touches[0]) {
+    targetTiltX = (e.touches[0].clientX / window.innerWidth - 0.5) * 120;
+    targetTiltY = (e.touches[0].clientY / window.innerHeight - 0.5) * 120;
+  }
+});
+
+let angle = 0;
+
+function drawNebula() {
+  const grad1 = ctx.createRadialGradient(cx * 0.7, cy * 0.6, 10, cx * 0.7, cy * 0.6, Math.max(w, h) * 0.7);
+  grad1.addColorStop(0, 'rgba(55, 25, 110, 0.28)');
+  grad1.addColorStop(0.5, 'rgba(15, 35, 85, 0.14)');
+  grad1.addColorStop(1, 'rgba(2, 3, 8, 0)');
+  ctx.fillStyle = grad1;
+  ctx.fillRect(0, 0, w, h);
+
+  const grad2 = ctx.createRadialGradient(cx * 1.3, cy * 1.3, 10, cx * 1.3, cy * 1.3, Math.max(w, h) * 0.6);
+  grad2.addColorStop(0, 'rgba(0, 120, 160, 0.18)');
+  grad2.addColorStop(1, 'rgba(2, 3, 8, 0)');
+  ctx.fillStyle = grad2;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function drawPlanet(rot) {
+  const px = cx + tiltX * 0.4;
+  const py = cy + tiltY * 0.4;
+  const radius = Math.min(w, h) * 0.16;
+
+  // Back half of planetary rings
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(-0.35);
+  ctx.strokeStyle = 'rgba(140, 190, 255, 0.35)';
+  ctx.lineWidth = radius * 0.18;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, radius * 2.1, radius * 0.48, 0, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Planet sphere with 3D shading
+  const sphereGrad = ctx.createRadialGradient(
+    px - radius * 0.35, py - radius * 0.35, radius * 0.1,
+    px, py, radius
+  );
+  sphereGrad.addColorStop(0, '#6bb8ff');
+  sphereGrad.addColorStop(0.45, '#1e4d92');
+  sphereGrad.addColorStop(0.85, '#091630');
+  sphereGrad.addColorStop(1, '#02050d');
+
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.fillStyle = sphereGrad;
+  ctx.fill();
+
+  // Subtle 3D latitude/longitude wireframe grid rotating across the planet
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(130, 210, 255, 0.15)';
+  ctx.lineWidth = 1.5;
+
+  for (let i = -2; i <= 2; i++) {
+    const offset = Math.sin(rot + i * 0.6) * radius;
+    ctx.beginPath();
+    ctx.ellipse(px, py, Math.abs(offset), radius, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Front half of planetary rings
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(-0.35);
+  ctx.strokeStyle = 'rgba(170, 215, 255, 0.55)';
+  ctx.lineWidth = radius * 0.18;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, radius * 2.1, radius * 0.48, 0, 0, Math.PI);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function animate() {
+  ctx.fillStyle = 'rgba(2, 3, 8, 0.45)';
+  ctx.fillRect(0, 0, w, h);
+
+  tiltX += (targetTiltX - tiltX) * 0.05;
+  tiltY += (targetTiltY - tiltY) * 0.05;
+
+  drawNebula();
+
+  // Update & draw 3D stars flying toward camera
+  for (let s of stars) {
+    s.z -= 4.5;
+    if (s.z <= 1) {
+      s.z = 2000;
+      s.x = (Math.random() - 0.5) * 2000;
+      s.y = (Math.random() - 0.5) * 2000;
     }
 
-    // Activate visual glitch and screen crack
-    body.classList.add('glitch-active');
-    crashText.style.display = 'block';
+    const scale = 600 / s.z;
+    const sx = cx + (s.x + tiltX * 2) * scale;
+    const sy = cy + (s.y + tiltY * 2) * scale;
+    const size = Math.max(0.6, (1 - s.z / 2000) * 3.2 * devicePixelRatio);
 
-    // Request full-screen mode on user tap
-    if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
+    if (sx >= 0 && sx <= w && sy >= 0 && sy <= h) {
+      ctx.fillStyle = s.color;
+      ctx.globalAlpha = Math.min(1, (1 - s.z / 2000) * 1.3);
+      ctx.beginPath();
+      ctx.arc(sx, sy, size, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
 
-  // Trigger when someone touches the screen or after a 3-second delay
-  window.addEventListener('touchstart', triggerDisaster);
-  window.addEventListener('click', triggerDisaster);
-  setTimeout(triggerDisaster, 3000);
+  angle += 0.008;
+  drawPlanet(angle);
+
+  requestAnimationFrame(animate);
+}
+
+animate();
 </script>
-
 </body>
 </html>
